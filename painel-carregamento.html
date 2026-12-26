@@ -13,6 +13,7 @@
 </head>
 <body>
 
+  <!-- Cabeçalho operacional -->
   <header>
     <div>
       <h1>Painel de Carregamento — SP</h1>
@@ -24,6 +25,7 @@
     </div>
   </header>
 
+  <!-- Seção 1: fila oficial do pátio -->
   <section class="secao">
     <h2>1. Fila Oficial do Pátio (Ordem de Chegada)</h2>
     <table>
@@ -42,6 +44,7 @@
     </table>
   </section>
 
+  <!-- Seção 2: em trânsito, descarga e cargas de terceiro -->
   <section class="secao">
     <h2>2. Em Trânsito / Descarga / Cargas de Terceiro</h2>
     <table>
@@ -52,14 +55,16 @@
           <th>Previsão Descarga</th>
           <th>Produto / Descarga</th>
           <th>Observação</th>
+          <th>Ação</th>
         </tr>
       </thead>
       <tbody id="tabela-em-transito">
-        <tr><td colspan="5" class="vazio">Nenhum registro em trânsito no momento.</td></tr>
+        <tr><td colspan="6" class="vazio">Nenhum registro em trânsito no momento.</td></tr>
       </tbody>
     </table>
   </section>
 
+  <!-- Seção 3: carregamento e retorno ao MT -->
   <section class="secao">
     <h2>3. Em Carregamento / Retorno para o MT</h2>
     <table>
@@ -78,8 +83,10 @@
     </table>
   </section>
 
+  <!-- Lógica principal do painel -->
   <script type="module" src="./js/painel-carregamento.js"></script>
 
+  <!-- Guarda de segurança por perfil -->
   <script type="module">
     import { auth, db } from "./js/firebase-config.js";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -108,6 +115,7 @@
     });
   </script>
 
+  <!-- Registro do Service Worker PWA -->
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
