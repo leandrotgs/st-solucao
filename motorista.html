@@ -1,753 +1,708 @@
-<!DOCTYPE html> <!-- Declara o documento como HTML5 -->
-<html lang="pt-BR"> <!-- Define o idioma da página como português do Brasil -->
-<head> <!-- Cabeçalho com metadados, estilos e configuração PWA -->
-  <meta charset="UTF-8" /> <!-- Garante acentuação correta em UTF-8 -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Ajusta a escala para telas mobile -->
-  <title>App do Motorista — ST Solução Transportes</title> <!-- Título exibido na aba/janela do app -->
-  <link rel="stylesheet" href="./css/estilos.css" /> <!-- Carrega o CSS global compartilhado -->
-  <link rel="manifest" href="./manifest.json" /> <!-- Vincula o manifesto PWA para instalação no celular -->
-  <meta name="theme-color" content="#0f4c81" /> <!-- Define a cor da barra do sistema no Android -->
-  <meta name="apple-mobile-web-app-capable" content="yes" /> <!-- Permite abrir em tela cheia no iPhone/iPad -->
-  <meta name="apple-mobile-web-app-title" content="ST Solução" /> <!-- Nome curto exibido no iOS -->
-  <link rel="apple-touch-icon" href="./css/icon-192.png" /> <!-- Ícone usado na tela inicial do iOS -->
-
-  <!-- Estilos específicos do cabeçalho unificado da tela do motorista -->
-  <style> /* Regras locais para o cartão de status no topo */
-    .card-topo-viagem { /* Organiza cabeçalho e barra de status em coluna */
-      display: flex; /* Ativa Flexbox */
-      flex-direction: column; /* Empilha linha principal e status */
-      gap: 10px; /* Espaçamento entre linhas */
-    } /* Fim de .card-topo-viagem */
-
-    .topo-linha { /* Linha superior com título e botão Sair */
-      display: flex; /* Alinha itens na horizontal */
-      align-items: flex-start; /* Alinha pelo topo */
-      justify-content: space-between; /* Separa título à esquerda e botão à direita */
-      gap: 12px; /* Espaço mínimo entre blocos */
-    } /* Fim de .topo-linha */
-
-    .barra-status-topo { /* Faixa inferior com badge de status e contagem de bases */
-      display: flex; /* Alinha em linha */
-      flex-wrap: wrap; /* Quebra linha em telas estreitas */
-      align-items: center; /* Centraliza verticalmente */
-      gap: 8px; /* Espaço entre badge e texto */
-      padding-top: 10px; /* Respiro superior */
-      border-top: 1px solid rgba(255, 255, 255, 0.22); /* Linha divisória translúcida */
-    } /* Fim de .barra-status-topo */
-
-    .badge-status { /* Selo visual do status atual da viagem */
-      background: rgba(255, 255, 255, 0.18); /* Fundo semitransparente */
-      border: 1px solid rgba(255, 255, 255, 0.35); /* Borda sutil */
-      padding: 4px 10px; /* Preenchimento interno */
-      border-radius: 999px; /* Formato pílula */
-      font-size: 0.85rem; /* Tamanho compacto */
-      font-weight: 700; /* Destaque em negrito */
-    } /* Fim de .badge-status */
-
-    .meta-bases-topo { /* Texto auxiliar com progresso das bases */
-      font-size: 0.85rem; /* Tamanho compacto */
-      opacity: 0.95; /* Leve suavização */
-    } /* Fim de .meta-bases-topo */
-  </style> <!-- Fim dos estilos do cabeçalho -->
-</head> <!-- Fim do cabeçalho -->
-<body> <!-- Corpo principal do app do motorista -->
-
-  <!-- Cabeçalho unificado: título, placa, status da viagem, bases e botão Sair -->
-  <header class="card-topo-viagem"> <!-- Cabeçalho fixo/principal da tela -->
-    <div class="topo-linha"> <!-- Linha superior de identificação e logout -->
-      <div> <!-- Bloco de textos do topo -->
-        <h1 id="titulo-viagem">Sem viagem ativa</h1> <!-- Nome do motorista / estado atual -->
-        <small id="subtitulo-viagem">ST Solução Transportes • App do Motorista</small> <!-- Placa quando houver viagem -->
-      </div> <!-- Fim do bloco de textos -->
-      <button id="btn-sair" type="button" class="btn-sair">Sair</button> <!-- Botão de logout -->
-    </div> <!-- Fim de .topo-linha -->
-
-    <!-- Barra de status exibida apenas quando há viagem em andamento -->
-    <div id="barra-status-topo" class="barra-status-topo" style="display: none;"> <!-- Oculta sem viagem ativa -->
-      <span id="badge-status-topo" class="badge-status">Em viagem (MT → SP)</span> <!-- Badge do status atual -->
-      <span id="meta-bases-topo" class="meta-bases-topo"></span> <!-- Ex.: Bases: 1/3 -->
-    </div> <!-- Fim de .barra-status-topo -->
-  </header> <!-- Fim do header -->
-
-  <!-- Aviso de sessão: começa oculto e só aparece em caso de erro real ou timeout -->
-  <div id="aviso-sessao" class="msg-feedback msg-neutro" style="display: none; padding: 14px;"></div> <!-- Mensagem de sessão -->
-
-  <!-- Botão de emergência: só aparece se a validação travar por mais de 7s ou falhar -->
-  <div id="caixa-emergencia" style="display: none; padding: 0 14px 14px;"> <!-- Contêiner de saída forçada -->
-    <button id="btn-forcar-saida" type="button" class="btn-etapa btn-laranja"> <!-- Botão de emergência -->
-      Forçar saída (limpar sessão) <!-- Texto do botão -->
-    </button> <!-- Fim do botão de emergência -->
-  </div> <!-- Fim de #caixa-emergencia -->
-
-  <!-- Conteúdo principal liberado somente após validar perfil "motorista" -->
-  <main id="conteudo-motorista" class="container-motorista" style="display: none;"> <!-- Área operacional -->
-
-    <!-- Bloco exibido quando NÃO há viagem ativa (ou a última já foi concluída) -->
-    <section class="secao" id="secao-sem-viagem"> <!-- Card para iniciar viagem -->
-      <small class="status-label">Nenhuma viagem em andamento</small> <!-- Rótulo de estado -->
-      <p style="margin: 6px 0 12px; color: #4b5563;"> <!-- Instrução curta -->
-        Toque abaixo para iniciar uma nova viagem (MT → SP). <!-- Texto orientativo -->
-      </p> <!-- Fim do parágrafo -->
-
-      <div class="campo-grupo"> <!-- Campo de placa opcional -->
-        <label for="input-placa-inicio">Placa (opcional):</label> <!-- Rótulo da placa -->
-        <input type="text" id="input-placa-inicio" placeholder="Ex.: SQK8C82" /> <!-- Input da placa -->
-      </div> <!-- Fim do campo placa -->
-
-      <div class="campo-grupo"> <!-- Campo de bases opcionais -->
-        <label for="input-bases-inicio">Bases de destino (opcional, separadas por vírgula):</label> <!-- Rótulo das bases -->
-        <input type="text" id="input-bases-inicio" placeholder="Ex.: Sinop, Sorriso" /> <!-- Input das bases -->
-      </div> <!-- Fim do campo bases -->
-
-      <button type="button" id="btn-iniciar-viagem" class="btn-etapa btn-verde"> <!-- Botão iniciar viagem -->
-        Iniciar viagem <!-- Texto do botão -->
-      </button> <!-- Fim do botão -->
-      <div id="msg-inicio" class="msg-feedback"></div> <!-- Feedback do início da viagem -->
-    </section> <!-- Fim de #secao-sem-viagem -->
-
-    <!-- Bloco exibido quando HÁ viagem em andamento -->
-    <div id="secao-viagem-ativa" style="display: none;"> <!-- Contêiner de viagem ativa -->
-
-      <!-- Seção de etapas em 1 toque + bases dinâmicas + previsão recolhível -->
-      <section class="secao"> <!-- Card de ações rápidas -->
-        <h2 class="titulo-secao-motorista">Atualizar etapa (1 toque):</h2> <!-- Título da seção -->
-
-        <button type="button" class="btn-etapa btn-azul" data-status="DESCARREGANDO_SP"> <!-- Etapa 1 -->
-          1. Cheguei para descarregar em SP <!-- Rótulo da etapa 1 -->
-        </button> <!-- Fim etapa 1 -->
-
-        <button type="button" class="btn-etapa btn-azul" data-status="VAZIO_INDO_ST"> <!-- Etapa 2 -->
-          2. Estou vazio — indo para a ST <!-- Rótulo da etapa 2 -->
-        </button> <!-- Fim etapa 2 -->
-
-        <button type="button" class="btn-etapa btn-verde" data-status="NO_PATIO_ST"> <!-- Etapa 3 -->
-          3. Cheguei no pátio da ST (Entrar na fila) <!-- Rótulo da etapa 3 -->
-        </button> <!-- Fim etapa 3 -->
-
-        <button type="button" class="btn-etapa btn-laranja" data-status="EM_VIAGEM_MT"> <!-- Etapa 4 -->
-          4. Saí de São Paulo (Rumo às bases) <!-- Rótulo da etapa 4 -->
-        </button> <!-- Fim etapa 4 -->
-
-        <!-- Resumo da lista de bases (ex.: Sinop • Sorriso), oculto se não houver bases -->
-        <div id="resumo-bases" class="msg-feedback msg-neutro" style="display: none; margin-top: 10px;"></div> <!-- Lista de bases -->
-
-        <!-- Botões dinâmicos gerados conforme cidadesDestino da viagem -->
-        <div id="acoes-bases-motorista" style="margin-top: 8px; display: grid; gap: 8px;"></div> <!-- Botões por base -->
-
-        <!-- Botão que abre/fecha o formulário de previsão e observação -->
-        <button type="button" id="btn-toggle-previsao" class="btn-etapa btn-cinza" style="margin-top: 14px;"> <!-- Toggle previsão -->
-          Atualizar previsão <!-- Texto inicial -->
-        </button> <!-- Fim do toggle -->
-
-        <form id="form-atualizar-viagem" style="display: none; margin-top: 12px;"> <!-- Formulário recolhível -->
-          <div class="campo-grupo"> <!-- Campo de previsão -->
-            <label for="input-previsao">Previsão de ficar livre em SP:</label> <!-- Rótulo -->
-            <input type="datetime-local" id="input-previsao" /> <!-- Data e hora local -->
-          </div> <!-- Fim campo previsão -->
-
-          <div class="campo-grupo"> <!-- Campo de observação -->
-            <label for="input-observacao">Observação rápida (fila, trânsito, manutenção):</label> <!-- Rótulo -->
-            <textarea id="input-observacao" rows="2" placeholder="Ex.: Fila grande na descarga de pluma, atraso de 2h"></textarea> <!-- Texto -->
-          </div> <!-- Fim campo observação -->
-
-          <button type="submit" id="btn-salvar-previsao" class="btn-etapa btn-azul"> <!-- Botão salvar -->
-            Salvar previsão / observação <!-- Rótulo -->
-          </button> <!-- Fim botão salvar -->
-        </form> <!-- Fim do formulário -->
-
-        <!-- Feedback discreto de atualizações da viagem -->
-        <div id="msg-viagem" class="msg-feedback msg-neutro" style="margin-top: 8px;"></div> <!-- Feedback -->
-      </section> <!-- Fim da seção de etapas -->
-
-    </div> <!-- Fim de #secao-viagem-ativa -->
-
-    <!-- Formulário de carga de terceiro recolhido para manter a tela principal limpa -->
-    <details class="secao" id="secao-terceiro"> <!-- Acordeão recolhível -->
-      <summary class="titulo-secao-motorista titulo-terceiro" style="cursor: pointer;"> <!-- Cabeçalho clicável -->
-        Registrar Carga de Terceiro <!-- Título do acordeão -->
-      </summary> <!-- Fim do summary -->
-      <p class="descricao-terceiro" style="margin-top: 8px;"> <!-- Explicação -->
-        Carregou carga de terceiro? Informe produto, destino e previsão para o carregamento em SP. <!-- Texto -->
-      </p> <!-- Fim do parágrafo -->
-
-      <form id="form-terceiro"> <!-- Formulário de carga de terceiro -->
-        <div class="campo-grupo"> <!-- Produto -->
-          <label for="terceiro-produto">Produto carregado:</label> <!-- Rótulo -->
-          <input type="text" id="terceiro-produto" placeholder="Ex.: Milho, Farelo, Pluma" required /> <!-- Input -->
-        </div> <!-- Fim produto -->
-
-        <div class="campo-grupo"> <!-- Destino/terminal -->
-          <label for="terceiro-terminal">Destino / Terminal de descarga:</label> <!-- Rótulo -->
-          <input type="text" id="terceiro-terminal" placeholder="Ex.: Terminal Rumo / Sumaré - SP" required /> <!-- Input -->
-        </div> <!-- Fim destino -->
-
-        <div class="campo-grupo"> <!-- Previsão -->
-          <label for="terceiro-previsao">Previsão de descarga:</label> <!-- Rótulo -->
-          <input type="datetime-local" id="terceiro-previsao" required /> <!-- Input data/hora -->
-        </div> <!-- Fim previsão -->
-
-        <div class="campo-grupo"> <!-- Placa opcional -->
-          <label for="terceiro-placa">Placa (opcional):</label> <!-- Rótulo -->
-          <input type="text" id="terceiro-placa" placeholder="Ex.: ABC-1D23" /> <!-- Input -->
-        </div> <!-- Fim placa -->
-
-        <div class="campo-grupo"> <!-- Observação opcional -->
-          <label for="terceiro-obs">Observação (opcional):</label> <!-- Rótulo -->
-          <textarea id="terceiro-obs" rows="2" placeholder="Ex.: Descarga prevista pela manhã"></textarea> <!-- Textarea -->
-        </div> <!-- Fim observação -->
-
-        <button type="submit" id="btn-enviar-terceiro" class="btn-etapa btn-azul"> <!-- Botão enviar -->
-          Enviar carga de terceiro ao Carregamento <!-- Rótulo -->
-        </button> <!-- Fim botão -->
-        <div id="msg-terceiro" class="msg-feedback"></div> <!-- Feedback -->
-      </form> <!-- Fim do formulário -->
-    </details> <!-- Fim de #secao-terceiro -->
-
-  </main> <!-- Fim de #conteudo-motorista -->
-
-  <!-- Script síncrono de segurança: evita travamento caso o Auth não responda -->
-  <script> <!-- Script de contingência de sessão -->
-    (function () { // IIFE para isolar variáveis locais
-      const aviso = document.getElementById("aviso-sessao"); // Elemento de aviso
-      const caixaEmergencia = document.getElementById("caixa-emergencia"); // Contêiner do botão de emergência
-      const btnForcar = document.getElementById("btn-forcar-saida"); // Botão forçar saída
-      const btnSair = document.getElementById("btn-sair"); // Botão sair do topo
-
-      // Limpa chaves de sessão do Firebase no navegador
-      window.__limparArmazenamentoFirebase = function () { // Função global de limpeza
-        try { // Protege contra bloqueio de storage
-          [window.localStorage, window.sessionStorage].forEach((storage) => { // Percorre storages
-            if (!storage) return; // Ignora se indisponível
-            const chaves = []; // Lista de chaves a remover
-            for (let i = 0; i < storage.length; i++) { // Varre chaves salvas
-              const k = storage.key(i); // Lê nome da chave
-              if (k && (k.includes("firebase") || k.includes("authUser"))) chaves.push(k); // Filtra chaves Auth
-            } // Fim do for
-            chaves.forEach((k) => storage.removeItem(k)); // Remove cada chave encontrada
-          }); // Fim do forEach
-        } catch (_) {} // Ignora erros silenciosamente
-      }; // Fim de __limparArmazenamentoFirebase
-
-      // Só exibe fallback se passar de 7s sem liberar o conteúdo principal
-      const timerEmergencia = setTimeout(() => { // Agenda verificação após 7 segundos
-        const main = document.getElementById("conteudo-motorista"); // Conteúdo principal
-        const visivel = main && main.style.display !== "none"; // Verifica se já liberou
-        if (!visivel && caixaEmergencia) { // Se ainda travado
-          caixaEmergencia.style.display = "block"; // Mostra botão de emergência
-          if (aviso) { // Exibe aviso de timeout
-            aviso.style.display = "block"; // Mostra faixa
-            aviso.style.color = "#b91c1c"; // Cor vermelha de alerta
-            aviso.textContent = "Não foi possível confirmar a sessão a tempo."; // Mensagem
-          } // Fim if aviso
-        } // Fim if !visivel
-      }, 7000); // 7000 ms = 7s
-
-      // Cancela o fallback assim que a sessão é validada com sucesso
-      window.__cancelarTimerEmergencia = function () { // Limpa timer e oculta avisos
-        clearTimeout(timerEmergencia); // Cancela timeout
-        if (caixaEmergencia) caixaEmergencia.style.display = "none"; // Esconde emergência
-        if (aviso) aviso.style.display = "none"; // Esconde aviso
-      }; // Fim de __cancelarTimerEmergencia
-
-      // Força limpeza e redireciona para o login com ?sair=1 (evita loop)
-      function acionarSaidaEmergencia(botao) { // Encerra sessão local e redireciona
-        if (botao) botao.disabled = true; // Evita cliques repetidos
-        window.__limparArmazenamentoFirebase(); // Limpa storage do Firebase
-        if (typeof window.__signOutFirebase === "function") { // Se módulo já carregou signOut
-          Promise.resolve(window.__signOutFirebase()) // Executa signOut
-            .catch(() => {}) // Ignora falha de rede
-            .finally(() => window.location.replace("./index.html?sair=1")); // Volta ao login
-        } else { // Fallback caso módulo ainda não tenha carregado
-          setTimeout(() => window.location.replace("./index.html?sair=1"), 250); // Redireciona
-        } // Fim if/else
-      } // Fim de acionarSaidaEmergencia
-
-      btnForcar?.addEventListener("click", () => acionarSaidaEmergencia(btnForcar)); // Liga botão emergência
-      btnSair?.addEventListener("click", () => { // Garantia caso o logout principal demore
-        setTimeout(() => { // Aguarda 900ms
-          if (document.getElementById("conteudo-motorista")?.style.display === "none") { // Se ainda oculto
-            acionarSaidaEmergencia(btnSair); // Força saída
-          } // Fim if
-        }, 900); // 900 ms
-      }); // Fim listener btnSair
-    })(); // Executa IIFE
-  </script> <!-- Fim do script de contingência -->
-
-  <!-- Script principal (Firebase Auth + Firestore em tempo real) -->
-  <script type="module"> <!-- Módulo ES principal do motorista -->
-    import { auth, db } from "./js/firebase-config.js"; // Instâncias Auth e Firestore
-    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"; // Auth SDK
-    import { // Funções do Firestore SDK
-      collection, // Referência de coleção
-      query, // Construtor de consulta
-      where, // Filtro de campo
-      onSnapshot, // Escuta em tempo real
-      addDoc, // Cria documento
-      updateDoc, // Atualiza documento
-      doc, // Referência de documento
-      getDoc, // Lê documento único
-      serverTimestamp, // Carimbo de data/hora do servidor
-      Timestamp // Conversão de datas
-    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"; // Fim imports Firestore
-
-    // Referências dos elementos da interface
-    const avisoSessao = document.getElementById("aviso-sessao"); // Faixa de aviso
-    const conteudoMotorista = document.getElementById("conteudo-motorista"); // Main principal
-    const tituloViagem = document.getElementById("titulo-viagem"); // H1 do topo
-    const subtituloViagem = document.getElementById("subtitulo-viagem"); // Subtítulo do topo
-    const barraStatusTopo = document.getElementById("barra-status-topo"); // Barra de status
-    const badgeStatusTopo = document.getElementById("badge-status-topo"); // Badge do status
-    const metaBasesTopo = document.getElementById("meta-bases-topo"); // Contador de bases
-
-    const secaoSemViagem = document.getElementById("secao-sem-viagem"); // Card sem viagem
-    const secaoViagemAtiva = document.getElementById("secao-viagem-ativa"); // Card viagem ativa
-    const btnIniciarViagem = document.getElementById("btn-iniciar-viagem"); // Botão iniciar
-    const inputPlacaInicio = document.getElementById("input-placa-inicio"); // Input placa inicial
-    const inputBasesInicio = document.getElementById("input-bases-inicio"); // Input bases iniciais
-    const msgInicio = document.getElementById("msg-inicio"); // Feedback inicial
-
-    const resumoBasesEl = document.getElementById("resumo-bases"); // Resumo das bases
-    const acoesBasesEl = document.getElementById("acoes-bases-motorista"); // Botões dinâmicos de base
-    const botoesEtapa = document.querySelectorAll(".btn-etapa[data-status]"); // Botões 1 a 4
-    const btnTogglePrevisao = document.getElementById("btn-toggle-previsao"); // Botão toggle previsão
-    const formAtualizar = document.getElementById("form-atualizar-viagem"); // Form previsão
-    const inputPrevisao = document.getElementById("input-previsao"); // Input data/hora previsão
-    const inputObservacao = document.getElementById("input-observacao"); // Textarea observação
-    const btnSalvarPrevisao = document.getElementById("btn-salvar-previsao"); // Botão salvar previsão
-    const msgViagem = document.getElementById("msg-viagem"); // Feedback da viagem
-
-    const formTerceiro = document.getElementById("form-terceiro"); // Form carga de terceiro
-    const btnEnviarTerceiro = document.getElementById("btn-enviar-terceiro"); // Botão enviar terceiro
-    const msgTerceiro = document.getElementById("msg-terceiro"); // Feedback terceiro
-    const btnSair = document.getElementById("btn-sair"); // Botão sair
-
-    // Estado em memória da sessão e da viagem ativa
-    let usuarioAtual = null; // Usuário autenticado
-    let viagemAtivaId = null; // ID do documento em /viagens
-    let viagemAtual = null; // Dados completos da viagem ativa
-    let dadosUsuario = {}; // Perfil do motorista em /usuarios/{uid}
-    let unsubscribeViagem = null; // Função para encerrar onSnapshot
-
-    // Normaliza nome da base (remove acentos, espaços extras e deixa minúsculo)
-    function normalizarChaveBase(nome) { // Padroniza comparação de cidades
-      return String(nome || "") // Converte para string
-        .normalize("NFD") // Separa acentos
-        .replace(/[\u0300-\u036f]/g, "") // Remove diacríticos
-        .trim() // Remove espaços nas pontas
-        .toLowerCase(); // Padroniza em minúsculas
-    } // Fim de normalizarChaveBase
-
-    // Obtém a lista de bases da viagem a partir de cidadesDestino (ou baseCidade)
-    function obterBasesDaViagem(v) { // Extrai array de bases
-      if (Array.isArray(v?.cidadesDestino) && v.cidadesDestino.length > 0) { // Prioriza array
-        return v.cidadesDestino.map((c) => String(c).trim()).filter(Boolean); // Limpa itens
-      } // Fim if array
-      if (v?.baseCidade) return [String(v.baseCidade).trim()]; // Fallback para base única
-      return []; // Sem bases cadastradas
-    } // Fim de obterBasesDaViagem
-
-    // Exibe erro real de sessão caso autenticação/perfil falhe
-    function mostrarErroSessao(texto) { // Mostra bloqueio de sessão
-      window.__cancelarTimerEmergencia?.(); // Cancela timer de 7s
-      if (!avisoSessao) return; // Sai se elemento não existir
-      avisoSessao.style.display = "block"; // Exibe faixa
-      avisoSessao.style.color = "#b91c1c"; // Vermelho de erro
-      avisoSessao.textContent = texto; // Define mensagem
-      const caixa = document.getElementById("caixa-emergencia"); // Busca botão emergência
-      if (caixa) caixa.style.display = "block"; // Exibe botão de saída
-    } // Fim de mostrarErroSessao
-
-    // Cancela o listener em tempo real do Firestore ao sair ou reiniciar
-    function limparEscuta() { // Desliga assinatura ativa
-      if (unsubscribeViagem) { // Se houver listener
-        unsubscribeViagem(); // Cancela escuta
-        unsubscribeViagem = null; // Limpa referência
-      } // Fim if
-    } // Fim de limparEscuta
-
-    // Exposto globalmente para o botão de saída de emergência
-    window.__signOutFirebase = async () => { // Logout completo
-      limparEscuta(); // Encerra onSnapshot
-      await signOut(auth); // Desloga no Firebase Auth
-      window.__limparArmazenamentoFirebase?.(); // Limpa storage local
-    }; // Fim de __signOutFirebase
-
-    // Traduz o código do status para texto legível
-    function labelStatus(status) { // Mapeia códigos internos
-      const mapa = { // Tabela de rótulos
-        EM_VIAGEM_SP: "Em viagem (MT → SP)", // Ida para SP
-        DESCARREGANDO_SP: "Descarregando em SP", // Descarga
-        VAZIO_INDO_ST: "Vazio — indo para a ST", // Deslocamento vazio
-        NO_PATIO_ST: "No pátio da ST", // Fila do pátio
-        CARREGANDO: "Carregando", // Carregamento ativo
-        CARGA_FINALIZADA: "Carga finalizada", // Carga pronta
-        EM_VIAGEM_MT: "Em viagem (SP → MT)", // Retorno ao MT
-        CHEGOU_BASE: "Chegada registrada em base", // Chegada parcial
-        CONCLUIDA: "Todas as bases concluídas", // Viagem encerrada
-        "Carga de terceiro — previsão informada": "Carga de terceiro — previsão informada" // Terceiro
-      }; // Fim mapa
-      return mapa[status] || status || "Em andamento"; // Fallback seguro
-    } // Fim de labelStatus
-
-    // Atualiza o card azul do topo com status, placa e progresso das bases
-    function atualizarTopoViagem(v, temEmAndamento) { // Sincroniza cabeçalho
-      if (!temEmAndamento || !v) { // Estado sem viagem ativa
-        tituloViagem.textContent = "Sem viagem ativa"; // Título padrão
-        subtituloViagem.textContent = "ST Solução Transportes • App do Motorista"; // Subtítulo padrão
-        barraStatusTopo.style.display = "none"; // Oculta barra de status
-        metaBasesTopo.textContent = ""; // Limpa contador
-        return; // Encerra função
-      } // Fim if
-
-      tituloViagem.textContent = `Viagem — ${v.motoristaNome || dadosUsuario.nome || "Motorista"}`; // Nome do motorista
-      subtituloViagem.textContent = v.placa // Placa se informada
-        ? `Placa ${v.placa} • ST Solução Transportes` // Com placa
-        : "ST Solução Transportes • App do Motorista"; // Sem placa
-
-      barraStatusTopo.style.display = "flex"; // Exibe barra de status
-      badgeStatusTopo.textContent = labelStatus(v.status); // Atualiza badge
-
-      const bases = obterBasesDaViagem(v); // Lista de bases
-      if (bases.length === 0) { // Sem bases
-        metaBasesTopo.textContent = ""; // Limpa contador
-        return; // Encerra
-      } // Fim if
-
-      const chegadas = v.chegadasBases || {}; // Mapa de chegadas
-      const concluidasSet = new Set(Object.keys(chegadas).map((k) => normalizarChaveBase(k))); // Conjunto normalizado
-      const feitas = bases.filter((b) => concluidasSet.has(normalizarChaveBase(b))).length; // Quantidade concluída
-      metaBasesTopo.textContent = `Bases: ${feitas}/${bases.length}`; // Exibe fração
-    } // Fim de atualizarTopoViagem
-
-    // Abre/fecha o formulário de previsão e observação
-    btnTogglePrevisao?.addEventListener("click", () => { // Alterna visibilidade
-      if (!formAtualizar) return; // Sai se não existir
-      const aberta = formAtualizar.style.display !== "none"; // Estado atual
-      formAtualizar.style.display = aberta ? "none" : "block"; // Alterna display
-      btnTogglePrevisao.textContent = aberta ? "Atualizar previsão" : "Ocultar previsão"; // Atualiza rótulo
-    }); // Fim listener toggle
-
-    // Inicia uma nova viagem diretamente pelo motorista
-    btnIniciarViagem?.addEventListener("click", async () => { // Cria documento em /viagens
-      if (!usuarioAtual) return; // Exige usuário logado
-      btnIniciarViagem.disabled = true; // Evita duplicidade
-      msgInicio.style.color = "#374151"; // Cor neutra
-      msgInicio.textContent = "Iniciando viagem..."; // Feedback
-
-      const placa = (inputPlacaInicio.value || dadosUsuario.placa || "").trim().toUpperCase(); // Placa normalizada
-      const bases = (inputBasesInicio.value || "") // Bases separadas por vírgula
-        .split(",") // Divide em array
-        .map((b) => b.trim()) // Remove espaços
-        .filter(Boolean); // Remove vazios
-
-      try { // Grava viagem inicial no Firestore
-        await addDoc(collection(db, "viagens"), { // Novo documento
-          motoristaUid: usuarioAtual.uid, // Vínculo com Auth
-          motoristaNome: dadosUsuario.nome || usuarioAtual.email, // Nome exibido nos painéis
-          placa, // Placa do veículo
-          tipoCarga: "propria", // Carga própria da transportadora
-          cidadesDestino: bases, // Lista de bases da rota
-          baseCidade: bases[0] || dadosUsuario.baseCidade || "", // Base principal
-          chegadasBases: {}, // Mapa vazio de chegadas
-          status: "EM_VIAGEM_SP", // Status inicial
-          criadoEm: serverTimestamp(), // Data de criação
-          atualizadoEm: serverTimestamp() // Última atualização
-        }); // Fim addDoc
-        inputPlacaInicio.value = ""; // Limpa campo placa
-        inputBasesInicio.value = ""; // Limpa campo bases
-        msgInicio.textContent = ""; // Limpa mensagem
-      } catch (err) { // Erro ao criar viagem
-        msgInicio.style.color = "#b91c1c"; // Vermelho
-        msgInicio.textContent = "Erro ao iniciar viagem: " + (err.code || err.message); // Exibe erro
-      } finally { // Sempre reabilita botão
-        btnIniciarViagem.disabled = false; // Habilita botão
-      } // Fim try/catch/finally
-    }); // Fim listener iniciar viagem
-
-    // Registra chegada em uma base específica usando notação de ponto (suporte multi-base)
-    async function marcarChegadaBase(baseNome) { // Atualiza chegada no Firestore
-      if (!viagemAtivaId || !viagemAtual) return; // Exige viagem ativa
-
-      const nomeLimpo = String(baseNome || "Base").trim(); // Nome da base
-      const bases = obterBasesDaViagem(viagemAtual); // Bases da rota
-      const chegadasExistentes = viagemAtual.chegadasBases || {}; // Chegadas anteriores
-
-      const concluidasSet = new Set( // Conjunto de bases já marcadas
-        Object.keys(chegadasExistentes).map((k) => normalizarChaveBase(k)) // Normaliza chaves
-      ); // Fim Set
-      concluidasSet.add(normalizarChaveBase(nomeLimpo)); // Adiciona base atual
-
-      const todasConcluidas = // Verifica se todas as bases foram atendidas
-        bases.length > 0 && // Há bases cadastradas
-        bases.every((b) => concluidasSet.has(normalizarChaveBase(b))); // Todas presentes
-
-      // Notação de ponto: exigida pelo Firestore para serverTimestamp() dentro de mapas
-      const payload = { // Campos a atualizar
-        [`chegadasBases.${nomeLimpo}`]: serverTimestamp(), // Marca horário da base
-        ultimaBaseChegada: nomeLimpo, // Última base atendida
-        chegadaBase: serverTimestamp(), // Campo legado de compatibilidade
-        status: todasConcluidas ? "CONCLUIDA" : "CHEGOU_BASE", // Atualiza status
-        atualizadoEm: serverTimestamp() // Carimbo de atualização
-      }; // Fim payload
-
-      try { // Salva no Firestore
-        await updateDoc(doc(db, "viagens", viagemAtivaId), payload); // Atualiza documento
-        msgViagem.style.color = "#15803d"; // Verde de sucesso
-        msgViagem.textContent = todasConcluidas // Mensagem conforme conclusão
-          ? "Todas as bases marcadas como concluídas!" // Concluída
-          : `Chegada registrada na base: ${nomeLimpo}`; // Parcial
-      } catch (err) { // Erro de escrita
-        console.error("Erro ao registrar chegada:", err); // Log console
-        msgViagem.style.color = "#b91c1c"; // Vermelho
-        msgViagem.textContent = "Erro ao registrar chegada: " + (err.code || err.message); // Exibe erro
-      } // Fim try/catch
-    } // Fim marcarChegadaBase
-
-    // Cria dinamicamente um botão de chegada para cada base da rota
-    function renderizarBotoesBases(v) { // Monta botões de chegada por base
-      if (!acoesBasesEl || !resumoBasesEl) return; // Sai se contêineres não existirem
-      acoesBasesEl.innerHTML = ""; // Limpa botões anteriores
-
-      const bases = obterBasesDaViagem(v); // Lista de bases
-      const chegadas = v.chegadasBases || {}; // Mapa de chegadas
-      const concluidasSet = new Set( // Bases já registradas
-        Object.keys(chegadas).map((k) => normalizarChaveBase(k)) // Normaliza
-      ); // Fim Set
-
-      // Se a viagem não tiver bases informadas, mostra apenas um botão genérico
-      if (bases.length === 0) { // Sem bases definidas
-        resumoBasesEl.style.display = "none"; // Esconde resumo
-        const btn = document.createElement("button"); // Cria botão genérico
-        btn.type = "button"; // Tipo botão
-        btn.className = "btn-etapa btn-verde"; // Estilo verde
-        btn.textContent = v.status === "CHEGOU_BASE" ? "Chegada na base registrada" : "5. Cheguei na base"; // Rótulo
-        btn.disabled = v.status === "CHEGOU_BASE"; // Desabilita se já registrado
-        btn.addEventListener("click", () => marcarChegadaBase(v.baseCidade || "Base")); // Liga evento
-        acoesBasesEl.appendChild(btn); // Insere no DOM
-        return; // Encerra
-      } // Fim if
-
-      // Exibe lista compacta das bases da rota
-      resumoBasesEl.style.display = "block"; // Mostra resumo
-      resumoBasesEl.textContent = `Rota: ${bases.join(" • ")}`; // Formata cidades
-
-      bases.forEach((base, idx) => { // Cria um botão para cada base
-        const jaChegou = concluidasSet.has(normalizarChaveBase(base)); // Verifica se já chegou
-        const btn = document.createElement("button"); // Cria botão
-        btn.type = "button"; // Tipo botão
-        btn.className = jaChegou ? "btn-etapa btn-cinza" : "btn-etapa btn-verde"; // Cor por estado
-        btn.disabled = jaChegou; // Bloqueia se já concluído
-        btn.textContent = jaChegou // Texto do botão
-          ? `${idx + 5}. ${base} — Chegada registrada` // Concluído
-          : `${idx + 5}. Cheguei na base — ${base}`; // Pendente
-        btn.addEventListener("click", async () => { // Clique registra chegada
-          btn.disabled = true; // Evita clique duplo
-          await marcarChegadaBase(base); // Grava no Firestore
-        }); // Fim listener
-        acoesBasesEl.appendChild(btn); // Adiciona ao grid
-      }); // Fim forEach
-    } // Fim renderizarBotoesBases
-
-    // Alterna a tela entre "Sem viagem ativa" e "Viagem em andamento"
-    function alternarEstadoViagem(v) { // Atualiza interface conforme viagem
-      const temEmAndamento = Boolean(v) && v.status !== "CONCLUIDA"; // Verifica se há viagem ativa
-
-      atualizarTopoViagem(v, temEmAndamento); // Atualiza cabeçalho
-
-      if (!temEmAndamento) { // Sem viagem ativa
-        viagemAtivaId = null; // Limpa ID
-        viagemAtual = null; // Limpa objeto
-        secaoSemViagem.style.display = "block"; // Mostra card inicial
-        secaoViagemAtiva.style.display = "none"; // Esconde etapas
-        if (formAtualizar) formAtualizar.style.display = "none"; // Fecha form previsão
-        if (btnTogglePrevisao) btnTogglePrevisao.textContent = "Atualizar previsão"; // Reseta botão
-        return; // Encerra
-      } // Fim if
-
-      viagemAtivaId = v.id; // Guarda ID ativo
-      viagemAtual = v; // Guarda dados atuais
-      secaoSemViagem.style.display = "none"; // Esconde card inicial
-      secaoViagemAtiva.style.display = "block"; // Mostra etapas
-
-      // Não sobrescreve o textarea se o motorista estiver digitando
-      if (inputObservacao && document.activeElement !== inputObservacao) { // Evita perda de digitação
-        inputObservacao.value = v.observacao || ""; // Sincroniza observação
-      } // Fim if
-      renderizarBotoesBases(v); // Atualiza botões das bases
-    } // Fim alternarEstadoViagem
-
-    // Botão Sair do topo
-    btnSair?.addEventListener("click", async () => { // Logout explícito
-      btnSair.disabled = true; // Evita cliques repetidos
-      try { // Tenta encerrar sessão
-        await window.__signOutFirebase(); // Logout Firebase
-      } catch (err) { // Loga eventual erro
-        console.error("Erro ao sair:", err); // Console
-      } finally { // Sempre redireciona com ?sair=1
-        window.location.replace("./index.html?sair=1"); // Volta ao login
-      } // Fim try/catch/finally
-    }); // Fim listener btnSair
-
-    // Escuta em tempo real a viagem mais recente do motorista logado
-    function escutarViagem(uid) { // Assina coleção /viagens
-      limparEscuta(); // Evita listeners duplicados
-      const q = query(collection(db, "viagens"), where("motoristaUid", "==", uid)); // Filtra pelo motorista
-      unsubscribeViagem = onSnapshot( // Inicia escuta em tempo real
-        q, // Consulta
-        (snap) => { // Sucesso
-          if (snap.empty) { // Nenhuma viagem encontrada
-            alternarEstadoViagem(null); // Exibe tela inicial
-            return; // Encerra
-          } // Fim if
-          const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() })); // Mapeia documentos
-          docs.sort((a, b) => { // Ordena do mais recente para o mais antigo
-            const tA = a.atualizadoEm?.toMillis?.() ?? a.criadoEm?.toMillis?.() ?? 0; // Timestamp A
-            const tB = b.atualizadoEm?.toMillis?.() ?? b.criadoEm?.toMillis?.() ?? 0; // Timestamp B
-            return tB - tA; // Descendente
-          }); // Fim sort
-          alternarEstadoViagem(docs[0]); // Aplica viagem mais recente
-        }, // Fim callback sucesso
-        (err) => { // Erro de leitura
-          msgViagem.style.color = "#b91c1c"; // Vermelho
-          msgViagem.textContent = "Erro ao ler viagem: " + (err.code || err.message); // Exibe erro
-        } // Fim callback erro
-      ); // Fim onSnapshot
-    } // Fim escutarViagem
-
-    // Ações dos botões de etapa (1 a 4)
-    botoesEtapa.forEach((btn) => { // Registra clique em cada botão
-      btn.addEventListener("click", async () => { // Atualiza status no Firestore
-        if (!viagemAtivaId) return; // Exige viagem ativa
-        const novoStatus = btn.dataset.status; // Lê status do botão
-        const payload = { // Campos a atualizar
-          status: novoStatus, // Novo status
-          atualizadoEm: serverTimestamp() // Horário da atualização
-        }; // Fim payload
-        if (novoStatus === "NO_PATIO_ST") payload.chegadaPatioSP = serverTimestamp(); // Marca entrada no pátio
-        if (novoStatus === "EM_VIAGEM_MT") payload.saidaSP = serverTimestamp(); // Marca saída de SP
-
-        try { // Envia updateDoc
-          await updateDoc(doc(db, "viagens", viagemAtivaId), payload); // Atualiza viagem
-          msgViagem.style.color = "#15803d"; // Verde
-          msgViagem.textContent = `Status atualizado: ${labelStatus(novoStatus)}`; // Confirma
-        } catch (err) { // Falha ao atualizar
-          msgViagem.style.color = "#b91c1c"; // Vermelho
-          msgViagem.textContent = "Erro ao atualizar etapa: " + (err.code || err.message); // Exibe erro
-        } // Fim try/catch
-      }); // Fim listener
-    }); // Fim forEach
-
-    // Salva previsão e observação dentro da viagem ativa
-    formAtualizar.addEventListener("submit", async (e) => { // Envio do formulário
-      e.preventDefault(); // Impede reload
-      if (!viagemAtivaId) return; // Exige viagem ativa
-      btnSalvarPrevisao.disabled = true; // Evita clique duplo
-      try { // Monta payload
-        const payload = { // Campos atualizados
-          observacao: inputObservacao.value.trim(), // Texto da observação
-          atualizadoEm: serverTimestamp() // Carimbo de tempo
-        }; // Fim payload
-        if (inputPrevisao.value) { // Se informou previsão
-          payload.previsaoLivreSP = Timestamp.fromDate(new Date(inputPrevisao.value)); // Converte para Timestamp
-        } // Fim if
-        await updateDoc(doc(db, "viagens", viagemAtivaId), payload); // Salva no Firestore
-        msgViagem.style.color = "#15803d"; // Verde
-        msgViagem.textContent = "Previsão e observação salvas!"; // Confirma
-        formAtualizar.style.display = "none"; // Recolhe formulário
-        btnTogglePrevisao.textContent = "Atualizar previsão"; // Restaura botão
-      } catch (err) { // Erro ao salvar
-        msgViagem.style.color = "#b91c1c"; // Vermelho
-        msgViagem.textContent = "Erro ao salvar: " + (err.code || err.message); // Exibe erro
-      } finally { // Sempre reabilita
-        btnSalvarPrevisao.disabled = false; // Habilita botão
-      } // Fim try/catch/finally
-    }); // Fim submit formAtualizar
-
-    // Registra carga de terceiro para o painel de carregamento em SP
-    formTerceiro.addEventListener("submit", async (e) => { // Envio carga de terceiro
-      e.preventDefault(); // Impede reload
-      if (!usuarioAtual) { // Exige sessão válida
-        msgTerceiro.style.color = "#b91c1c"; // Vermelho
-        msgTerceiro.textContent = "Sessão expirada. Faça login novamente."; // Alerta
-        return; // Interrompe
-      } // Fim if
-      btnEnviarTerceiro.disabled = true; // Evita clique duplo
-      msgTerceiro.style.color = "#374151"; // Cinza
-      msgTerceiro.textContent = "Enviando para o carregamento..."; // Feedback
-
-      try { // Cria registro em /viagens
-        const produto = document.getElementById("terceiro-produto").value.trim(); // Produto
-        const terminalDescarga = document.getElementById("terceiro-terminal").value.trim(); // Terminal
-        const previsaoStr = document.getElementById("terceiro-previsao").value; // Data/hora
-        const placa = document.getElementById("terceiro-placa").value.trim().toUpperCase(); // Placa
-        const observacao = document.getElementById("terceiro-obs").value.trim(); // Observação
-
-        await addDoc(collection(db, "viagens"), { // Grava no Firestore
-          motoristaUid: usuarioAtual.uid, // UID do motorista
-          motoristaNome: dadosUsuario.nome || usuarioAtual.email, // Nome
-          placa, // Placa
-          tipoCarga: "terceiro", // Marca como carga de terceiro
-          produto, // Produto carregado
-          terminalDescarga, // Local de descarga
-          previsaoLivreSP: previsaoStr ? Timestamp.fromDate(new Date(previsaoStr)) : null, // Previsão
-          observacao, // Observação
-          status: "Carga de terceiro — previsão informada", // Status inicial
-          cidadesDestino: [], // Sem bases próprias
-          chegadasBases: {}, // Sem chegadas
-          criadoEm: serverTimestamp(), // Criação
-          atualizadoEm: serverTimestamp() // Atualização
-        }); // Fim addDoc
-
-        msgTerceiro.style.color = "#15803d"; // Verde
-        msgTerceiro.textContent = "Enviado! Já aparece no painel de carregamento."; // Confirma
-        formTerceiro.reset(); // Limpa campos
-      } catch (err) { // Erro ao enviar
-        msgTerceiro.style.color = "#b91c1c"; // Vermelho
-        msgTerceiro.textContent = "Erro ao enviar: " + (err.code || err.message); // Exibe erro
-      } finally { // Sempre reabilita
-        btnEnviarTerceiro.disabled = false; // Habilita botão
-      } // Fim try/catch/finally
-    }); // Fim submit formTerceiro
-
-    // Valida autenticação e perfil "motorista" antes de exibir a tela
-    onAuthStateChanged(auth, async (usuario) => { // Observa sessão Firebase
-      if (!usuario) { // Sem usuário logado
-        window.__cancelarTimerEmergencia?.(); // Cancela timer
-        window.location.replace("./index.html?sair=1"); // Redireciona para login
-        return; // Encerra
-      } // Fim if
-
-      try { // Consulta perfil no Firestore
-        const snap = await getDoc(doc(db, "usuarios", usuario.uid)); // Lê documento do usuário
-        if (!snap.exists()) { // Sem cadastro em /usuarios
-          mostrarErroSessao("Cadastro de usuário não encontrado."); // Exibe erro
-          return; // Encerra
-        } // Fim if
-        dadosUsuario = snap.data() || {}; // Guarda dados do perfil
-        const perfil = String(dadosUsuario.perfil || "").trim().toLowerCase(); // Normaliza perfil
-
-        if (perfil !== "motorista") { // Exige perfil motorista
-          mostrarErroSessao("Perfil não autorizado para esta tela."); // Bloqueia acesso
-          return; // Encerra
-        } // Fim if
-
-        usuarioAtual = usuario; // Salva usuário ativo
-        window.__cancelarTimerEmergencia?.(); // Cancela fallback de 7s
-        conteudoMotorista.style.display = "block"; // Exibe app do motorista
-        escutarViagem(usuario.uid); // Inicia escuta em tempo real
-      } catch (err) { // Falha ao ler perfil
-        console.error("Erro ao validar sessão:", err); // Log console
-        mostrarErroSessao("Falha ao validar sessão: " + (err.code || err.message)); // Exibe erro
-      } // Fim try/catch
-    }); // Fim onAuthStateChanged
-  </script> <!-- Fim do módulo principal -->
-
-  <script> // Registra o Service Worker do PWA após carregar a página
-    if ("serviceWorker" in navigator) { // Confirma suporte a Service Worker no navegador
-      window.addEventListener("load", () => { // Aguarda o carregamento completo da página
-        navigator.serviceWorker.register("./sw.js").catch(() => {}); // Registra sw.js na raiz do Pages
-      }); // Fim do listener load
-    } // Fim do if serviceWorker
-  </script> <!-- Fim do registro PWA -->
-</body> <!-- Fim do corpo -->
-</html> <!-- Fim do documento HTML -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App do Motorista — ST Solução Transportes</title>
+  <link rel="stylesheet" href="./css/estilos.css" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ST Solução" />
+  <link rel="apple-touch-icon" href="./css/icon-192.png" />
+
+  <style>
+    .card-topo-viagem {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topo-linha {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .barra-status-topo {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .badge-status {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .meta-bases-topo {
+      font-size: 0.85rem;
+      opacity: 0.95;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="card-topo-viagem">
+    <div class="topo-linha">
+      <div>
+        <h1 id="titulo-viagem">Sem viagem ativa</h1>
+        <small id="subtitulo-viagem">ST Solução Transportes • App do Motorista</small>
+      </div>
+      <button id="btn-sair" type="button" class="btn-sair">Sair</button>
+    </div>
+
+    <div id="barra-status-topo" class="barra-status-topo" style="display: none;">
+      <span id="badge-status-topo" class="badge-status">Em viagem (MT → SP)</span>
+      <span id="meta-bases-topo" class="meta-bases-topo"></span>
+    </div>
+  </header>
+
+  <div id="aviso-sessao" class="msg-feedback msg-neutro" style="display: none; padding: 14px;"></div>
+
+  <div id="caixa-emergencia" style="display: none; padding: 0 14px 14px;">
+    <button id="btn-forcar-saida" type="button" class="btn-etapa btn-laranja">
+      Forçar saída (limpar sessão)
+    </button>
+  </div>
+
+  <main id="conteudo-motorista" class="container-motorista" style="display: none;">
+
+    <section class="secao" id="secao-sem-viagem">
+      <small class="status-label">Nenhuma viagem em andamento</small>
+      <p style="margin: 6px 0 12px; color: #4b5563;">
+        Toque abaixo para iniciar uma nova viagem (MT → SP).
+      </p>
+
+      <div class="campo-grupo">
+        <label for="input-placa-inicio">Placa (opcional):</label>
+        <input type="text" id="input-placa-inicio" placeholder="Ex.: SQK8C82" />
+      </div>
+
+      <div class="campo-grupo">
+        <label for="input-bases-inicio">Bases de destino (opcional, separadas por vírgula):</label>
+        <input type="text" id="input-bases-inicio" placeholder="Ex.: Sinop, Sorriso" />
+      </div>
+
+      <button type="button" id="btn-iniciar-viagem" class="btn-etapa btn-verde">
+        Iniciar viagem
+      </button>
+      <div id="msg-inicio" class="msg-feedback"></div>
+    </section>
+
+    <div id="secao-viagem-ativa" style="display: none;">
+
+      <section class="secao">
+        <h2 class="titulo-secao-motorista">Atualizar etapa (1 toque):</h2>
+
+        <button type="button" class="btn-etapa btn-azul" data-status="DESCARREGANDO_SP">
+          1. Cheguei para descarregar em SP
+        </button>
+
+        <button type="button" class="btn-etapa btn-azul" data-status="VAZIO_INDO_ST">
+          2. Estou vazio — indo para a ST
+        </button>
+
+        <button type="button" class="btn-etapa btn-verde" data-status="NO_PATIO_ST">
+          3. Cheguei no pátio da ST (Entrar na fila)
+        </button>
+
+        <button type="button" class="btn-etapa btn-laranja" data-status="EM_VIAGEM_MT">
+          4. Saí de São Paulo (Rumo às bases)
+        </button>
+
+        <div id="resumo-bases" class="msg-feedback msg-neutro" style="display: none; margin-top: 10px;"></div>
+        <div id="acoes-bases-motorista" style="margin-top: 8px; display: grid; gap: 8px;"></div>
+
+        <button type="button" id="btn-toggle-previsao" class="btn-etapa btn-cinza" style="margin-top: 14px;">
+          Atualizar previsão
+        </button>
+
+        <form id="form-atualizar-viagem" style="display: none; margin-top: 12px;">
+          <div class="campo-grupo">
+            <label for="input-previsao">Previsão de ficar livre em SP:</label>
+            <input type="datetime-local" id="input-previsao" />
+          </div>
+
+          <div class="campo-grupo">
+            <label for="input-observacao">Observação rápida (fila, trânsito, manutenção):</label>
+            <textarea id="input-observacao" rows="2" placeholder="Ex.: Fila grande na descarga de pluma, atraso de 2h"></textarea>
+          </div>
+
+          <button type="submit" id="btn-salvar-previsao" class="btn-etapa btn-azul">
+            Salvar previsão / observação
+          </button>
+        </form>
+
+        <div id="msg-viagem" class="msg-feedback msg-neutro" style="margin-top: 8px;"></div>
+      </section>
+
+    </div>
+
+    <details class="secao" id="secao-terceiro">
+      <summary class="titulo-secao-motorista titulo-terceiro" style="cursor: pointer;">
+        Registrar Carga de Terceiro
+      </summary>
+      <p class="descricao-terceiro" style="margin-top: 8px;">
+        Carregou carga de terceiro? Informe produto, destino e previsão para o carregamento em SP.
+      </p>
+
+      <form id="form-terceiro">
+        <div class="campo-grupo">
+          <label for="terceiro-produto">Produto carregado:</label>
+          <input type="text" id="terceiro-produto" placeholder="Ex.: Milho, Farelo, Pluma" required />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="terceiro-terminal">Destino / Terminal de descarga:</label>
+          <input type="text" id="terceiro-terminal" placeholder="Ex.: Terminal Rumo / Sumaré - SP" required />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="terceiro-previsao">Previsão de descarga:</label>
+          <input type="datetime-local" id="terceiro-previsao" required />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="terceiro-placa">Placa (opcional):</label>
+          <input type="text" id="terceiro-placa" placeholder="Ex.: ABC-1D23" />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="terceiro-obs">Observação (opcional):</label>
+          <textarea id="terceiro-obs" rows="2" placeholder="Ex.: Descarga prevista pela manhã"></textarea>
+        </div>
+
+        <button type="submit" id="btn-enviar-terceiro" class="btn-etapa btn-azul">
+          Enviar carga de terceiro ao Carregamento
+        </button>
+        <div id="msg-terceiro" class="msg-feedback"></div>
+      </form>
+    </details>
+
+  </main>
+
+  <script>
+    (function () {
+      const aviso = document.getElementById("aviso-sessao");
+      const caixaEmergencia = document.getElementById("caixa-emergencia");
+      const btnForcar = document.getElementById("btn-forcar-saida");
+      const btnSair = document.getElementById("btn-sair");
+
+      window.__limparArmazenamentoFirebase = function () {
+        try {
+          [window.localStorage, window.sessionStorage].forEach((storage) => {
+            if (!storage) return;
+            const chaves = [];
+            for (let i = 0; i < storage.length; i++) {
+              const k = storage.key(i);
+              if (k && (k.includes("firebase") || k.includes("authUser"))) chaves.push(k);
+            }
+            chaves.forEach((k) => storage.removeItem(k));
+          });
+        } catch (_) {}
+      };
+
+      const timerEmergencia = setTimeout(() => {
+        const main = document.getElementById("conteudo-motorista");
+        const visivel = main && main.style.display !== "none";
+        if (!visivel && caixaEmergencia) {
+          caixaEmergencia.style.display = "block";
+          if (aviso) {
+            aviso.style.display = "block";
+            aviso.style.color = "#b91c1c";
+            aviso.textContent = "Não foi possível confirmar a sessão a tempo.";
+          }
+        }
+      }, 7000);
+
+      window.__cancelarTimerEmergencia = function () {
+        clearTimeout(timerEmergencia);
+        if (caixaEmergencia) caixaEmergencia.style.display = "none";
+        if (aviso) aviso.style.display = "none";
+      };
+
+      function acionarSaidaEmergencia(botao) {
+        if (botao) botao.disabled = true;
+        window.__limparArmazenamentoFirebase();
+        if (typeof window.__signOutFirebase === "function") {
+          Promise.resolve(window.__signOutFirebase())
+            .catch(() => {})
+            .finally(() => window.location.replace("./index.html?sair=1"));
+        } else {
+          setTimeout(() => window.location.replace("./index.html?sair=1"), 250);
+        }
+      }
+
+      btnForcar?.addEventListener("click", () => acionarSaidaEmergencia(btnForcar));
+      btnSair?.addEventListener("click", () => {
+        setTimeout(() => {
+          if (document.getElementById("conteudo-motorista")?.style.display === "none") {
+            acionarSaidaEmergencia(btnSair);
+          }
+        }, 900);
+      });
+    })();
+  </script>
+
+  <script type="module">
+    import { auth, db } from "./js/firebase-config.js";
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {
+      collection,
+      query,
+      where,
+      onSnapshot,
+      addDoc,
+      updateDoc,
+      doc,
+      getDoc,
+      serverTimestamp,
+      Timestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const avisoSessao = document.getElementById("aviso-sessao");
+    const conteudoMotorista = document.getElementById("conteudo-motorista");
+    const tituloViagem = document.getElementById("titulo-viagem");
+    const subtituloViagem = document.getElementById("subtitulo-viagem");
+    const barraStatusTopo = document.getElementById("barra-status-topo");
+    const badgeStatusTopo = document.getElementById("badge-status-topo");
+    const metaBasesTopo = document.getElementById("meta-bases-topo");
+
+    const secaoSemViagem = document.getElementById("secao-sem-viagem");
+    const secaoViagemAtiva = document.getElementById("secao-viagem-ativa");
+    const btnIniciarViagem = document.getElementById("btn-iniciar-viagem");
+    const inputPlacaInicio = document.getElementById("input-placa-inicio");
+    const inputBasesInicio = document.getElementById("input-bases-inicio");
+    const msgInicio = document.getElementById("msg-inicio");
+
+    const resumoBasesEl = document.getElementById("resumo-bases");
+    const acoesBasesEl = document.getElementById("acoes-bases-motorista");
+    const botoesEtapa = document.querySelectorAll(".btn-etapa[data-status]");
+    const btnTogglePrevisao = document.getElementById("btn-toggle-previsao");
+    const formAtualizar = document.getElementById("form-atualizar-viagem");
+    const inputPrevisao = document.getElementById("input-previsao");
+    const inputObservacao = document.getElementById("input-observacao");
+    const btnSalvarPrevisao = document.getElementById("btn-salvar-previsao");
+    const msgViagem = document.getElementById("msg-viagem");
+
+    const formTerceiro = document.getElementById("form-terceiro");
+    const btnEnviarTerceiro = document.getElementById("btn-enviar-terceiro");
+    const msgTerceiro = document.getElementById("msg-terceiro");
+    const btnSair = document.getElementById("btn-sair");
+
+    let usuarioAtual = null;
+    let viagemAtivaId = null;
+    let viagemAtual = null;
+    let dadosUsuario = {};
+    let unsubscribeViagem = null;
+
+    function normalizarChaveBase(nome) {
+      return String(nome || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function obterBasesDaViagem(v) {
+      if (Array.isArray(v?.cidadesDestino) && v.cidadesDestino.length > 0) {
+        return v.cidadesDestino.map((c) => String(c).trim()).filter(Boolean);
+      }
+      if (v?.baseCidade) return [String(v.baseCidade).trim()];
+      return [];
+    }
+
+    function mostrarErroSessao(texto) {
+      window.__cancelarTimerEmergencia?.();
+      if (!avisoSessao) return;
+      avisoSessao.style.display = "block";
+      avisoSessao.style.color = "#b91c1c";
+      avisoSessao.textContent = texto;
+      const caixa = document.getElementById("caixa-emergencia");
+      if (caixa) caixa.style.display = "block";
+    }
+
+    function limparEscuta() {
+      if (unsubscribeViagem) {
+        unsubscribeViagem();
+        unsubscribeViagem = null;
+      }
+    }
+
+    window.__signOutFirebase = async () => {
+      limparEscuta();
+      await signOut(auth);
+      window.__limparArmazenamentoFirebase?.();
+    };
+
+    function labelStatus(status) {
+      const mapa = {
+        EM_VIAGEM_SP: "Em viagem (MT → SP)",
+        DESCARREGANDO_SP: "Descarregando em SP",
+        VAZIO_INDO_ST: "Vazio — indo para a ST",
+        NO_PATIO_ST: "No pátio da ST",
+        CARREGANDO: "Carregando",
+        CARGA_FINALIZADA: "Carga finalizada",
+        EM_VIAGEM_MT: "Em viagem (SP → MT)",
+        CHEGOU_BASE: "Chegada registrada em base",
+        CONCLUIDA: "Todas as bases concluídas",
+        "Carga de terceiro — previsão informada": "Carga de terceiro — previsão informada"
+      };
+      return mapa[status] || status || "Em andamento";
+    }
+
+    function atualizarTopoViagem(v, temEmAndamento) {
+      if (!temEmAndamento || !v) {
+        tituloViagem.textContent = "Sem viagem ativa";
+        subtituloViagem.textContent = "ST Solução Transportes • App do Motorista";
+        barraStatusTopo.style.display = "none";
+        metaBasesTopo.textContent = "";
+        return;
+      }
+
+      tituloViagem.textContent = `Viagem — ${v.motoristaNome || dadosUsuario.nome || "Motorista"}`;
+      subtituloViagem.textContent = v.placa
+        ? `Placa ${v.placa} • ST Solução Transportes`
+        : "ST Solução Transportes • App do Motorista";
+
+      barraStatusTopo.style.display = "flex";
+      badgeStatusTopo.textContent = labelStatus(v.status);
+
+      const bases = obterBasesDaViagem(v);
+      if (bases.length === 0) {
+        metaBasesTopo.textContent = "";
+        return;
+      }
+
+      const chegadas = v.chegadasBases || {};
+      const concluidasSet = new Set(Object.keys(chegadas).map((k) => normalizarChaveBase(k)));
+      const feitas = bases.filter((b) => concluidasSet.has(normalizarChaveBase(b))).length;
+      metaBasesTopo.textContent = `Bases: ${feitas}/${bases.length}`;
+    }
+
+    btnTogglePrevisao?.addEventListener("click", () => {
+      if (!formAtualizar) return;
+      const aberta = formAtualizar.style.display !== "none";
+      formAtualizar.style.display = aberta ? "none" : "block";
+      btnTogglePrevisao.textContent = aberta ? "Atualizar previsão" : "Ocultar previsão";
+    });
+
+    btnIniciarViagem?.addEventListener("click", async () => {
+      if (!usuarioAtual) return;
+      btnIniciarViagem.disabled = true;
+      msgInicio.style.color = "#374151";
+      msgInicio.textContent = "Iniciando viagem...";
+
+      const placa = (inputPlacaInicio.value || dadosUsuario.placa || "").trim().toUpperCase();
+      const bases = (inputBasesInicio.value || "")
+        .split(",")
+        .map((b) => b.trim())
+        .filter(Boolean);
+
+      try {
+        await addDoc(collection(db, "viagens"), {
+          motoristaUid: usuarioAtual.uid,
+          motoristaNome: dadosUsuario.nome || usuarioAtual.email,
+          placa,
+          tipoCarga: "propria",
+          cidadesDestino: bases,
+          baseCidade: bases[0] || dadosUsuario.baseCidade || "",
+          chegadasBases: {},
+          status: "EM_VIAGEM_SP",
+          criadoEm: serverTimestamp(),
+          atualizadoEm: serverTimestamp()
+        });
+        inputPlacaInicio.value = "";
+        inputBasesInicio.value = "";
+        msgInicio.textContent = "";
+      } catch (err) {
+        msgInicio.style.color = "#b91c1c";
+        msgInicio.textContent = "Erro ao iniciar viagem: " + (err.code || err.message);
+      } finally {
+        btnIniciarViagem.disabled = false;
+      }
+    });
+
+    async function marcarChegadaBase(baseNome) {
+      if (!viagemAtivaId || !viagemAtual) return;
+
+      const nomeLimpo = String(baseNome || "Base").trim();
+      const bases = obterBasesDaViagem(viagemAtual);
+      const chegadasExistentes = viagemAtual.chegadasBases || {};
+
+      const concluidasSet = new Set(
+        Object.keys(chegadasExistentes).map((k) => normalizarChaveBase(k))
+      );
+      concluidasSet.add(normalizarChaveBase(nomeLimpo));
+
+      const todasConcluidas =
+        bases.length > 0 &&
+        bases.every((b) => concluidasSet.has(normalizarChaveBase(b)));
+
+      const payload = {
+        [`chegadasBases.${nomeLimpo}`]: serverTimestamp(),
+        ultimaBaseChegada: nomeLimpo,
+        chegadaBase: serverTimestamp(),
+        status: todasConcluidas ? "CONCLUIDA" : "CHEGOU_BASE",
+        atualizadoEm: serverTimestamp()
+      };
+
+      try {
+        await updateDoc(doc(db, "viagens", viagemAtivaId), payload);
+        msgViagem.style.color = "#15803d";
+        msgViagem.textContent = todasConcluidas
+          ? "Todas as bases marcadas como concluídas!"
+          : `Chegada registrada na base: ${nomeLimpo}`;
+      } catch (err) {
+        console.error("Erro ao registrar chegada:", err);
+        msgViagem.style.color = "#b91c1c";
+        msgViagem.textContent = "Erro ao registrar chegada: " + (err.code || err.message);
+      }
+    }
+
+    function renderizarBotoesBases(v) {
+      if (!acoesBasesEl || !resumoBasesEl) return;
+      acoesBasesEl.innerHTML = "";
+
+      const bases = obterBasesDaViagem(v);
+      const chegadas = v.chegadasBases || {};
+      const concluidasSet = new Set(
+        Object.keys(chegadas).map((k) => normalizarChaveBase(k))
+      );
+
+      if (bases.length === 0) {
+        resumoBasesEl.style.display = "none";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-etapa btn-verde";
+        btn.textContent = v.status === "CHEGOU_BASE" ? "Chegada na base registrada" : "5. Cheguei na base";
+        btn.disabled = v.status === "CHEGOU_BASE";
+        btn.addEventListener("click", () => marcarChegadaBase(v.baseCidade || "Base"));
+        acoesBasesEl.appendChild(btn);
+        return;
+      }
+
+      resumoBasesEl.style.display = "block";
+      resumoBasesEl.textContent = `Rota: ${bases.join(" • ")}`;
+
+      bases.forEach((base, idx) => {
+        const jaChegou = concluidasSet.has(normalizarChaveBase(base));
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = jaChegou ? "btn-etapa btn-cinza" : "btn-etapa btn-verde";
+        btn.disabled = jaChegou;
+        btn.textContent = jaChegou
+          ? `${idx + 5}. ${base} — Chegada registrada`
+          : `${idx + 5}. Cheguei na base — ${base}`;
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          await marcarChegadaBase(base);
+        });
+        acoesBasesEl.appendChild(btn);
+      });
+    }
+
+    function alternarEstadoViagem(v) {
+      const temEmAndamento = Boolean(v) && v.status !== "CONCLUIDA";
+
+      atualizarTopoViagem(v, temEmAndamento);
+
+      if (!temEmAndamento) {
+        viagemAtivaId = null;
+        viagemAtual = null;
+        secaoSemViagem.style.display = "block";
+        secaoViagemAtiva.style.display = "none";
+        if (formAtualizar) formAtualizar.style.display = "none";
+        if (btnTogglePrevisao) btnTogglePrevisao.textContent = "Atualizar previsão";
+        return;
+      }
+
+      viagemAtivaId = v.id;
+      viagemAtual = v;
+      secaoSemViagem.style.display = "none";
+      secaoViagemAtiva.style.display = "block";
+
+      if (inputObservacao && document.activeElement !== inputObservacao) {
+        inputObservacao.value = v.observacao || "";
+      }
+      renderizarBotoesBases(v);
+    }
+
+    btnSair?.addEventListener("click", async () => {
+      btnSair.disabled = true;
+      try {
+        await window.__signOutFirebase();
+      } catch (err) {
+        console.error("Erro ao sair:", err);
+      } finally {
+        window.location.replace("./index.html?sair=1");
+      }
+    });
+
+    function escutarViagem(uid) {
+      limparEscuta();
+      const q = query(collection(db, "viagens"), where("motoristaUid", "==", uid));
+      unsubscribeViagem = onSnapshot(
+        q,
+        (snap) => {
+          if (snap.empty) {
+            alternarEstadoViagem(null);
+            return;
+          }
+          const docs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          docs.sort((a, b) => {
+            const tA = a.atualizadoEm?.toMillis?.() ?? a.criadoEm?.toMillis?.() ?? 0;
+            const tB = b.atualizadoEm?.toMillis?.() ?? b.criadoEm?.toMillis?.() ?? 0;
+            return tB - tA;
+          });
+          alternarEstadoViagem(docs[0]);
+        },
+        (err) => {
+          msgViagem.style.color = "#b91c1c";
+          msgViagem.textContent = "Erro ao ler viagem: " + (err.code || err.message);
+        }
+      );
+    }
+
+    botoesEtapa.forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!viagemAtivaId) return;
+        const novoStatus = btn.dataset.status;
+        const payload = {
+          status: novoStatus,
+          atualizadoEm: serverTimestamp()
+        };
+        if (novoStatus === "NO_PATIO_ST") payload.chegadaPatioSP = serverTimestamp();
+        if (novoStatus === "EM_VIAGEM_MT") payload.saidaSP = serverTimestamp();
+
+        try {
+          await updateDoc(doc(db, "viagens", viagemAtivaId), payload);
+          msgViagem.style.color = "#15803d";
+          msgViagem.textContent = `Status atualizado: ${labelStatus(novoStatus)}`;
+        } catch (err) {
+          msgViagem.style.color = "#b91c1c";
+          msgViagem.textContent = "Erro ao atualizar etapa: " + (err.code || err.message);
+        }
+      });
+    });
+
+    formAtualizar.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!viagemAtivaId) return;
+      btnSalvarPrevisao.disabled = true;
+      try {
+        const payload = {
+          observacao: inputObservacao.value.trim(),
+          atualizadoEm: serverTimestamp()
+        };
+        if (inputPrevisao.value) {
+          payload.previsaoLivreSP = Timestamp.fromDate(new Date(inputPrevisao.value));
+        }
+        await updateDoc(doc(db, "viagens", viagemAtivaId), payload);
+        msgViagem.style.color = "#15803d";
+        msgViagem.textContent = "Previsão e observação salvas!";
+        formAtualizar.style.display = "none";
+        btnTogglePrevisao.textContent = "Atualizar previsão";
+      } catch (err) {
+        msgViagem.style.color = "#b91c1c";
+        msgViagem.textContent = "Erro ao salvar: " + (err.code || err.message);
+      } finally {
+        btnSalvarPrevisao.disabled = false;
+      }
+    });
+
+    formTerceiro.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!usuarioAtual) {
+        msgTerceiro.style.color = "#b91c1c";
+        msgTerceiro.textContent = "Sessão expirada. Faça login novamente.";
+        return;
+      }
+      btnEnviarTerceiro.disabled = true;
+      msgTerceiro.style.color = "#374151";
+      msgTerceiro.textContent = "Enviando para o carregamento...";
+
+      try {
+        const produto = document.getElementById("terceiro-produto").value.trim();
+        const terminalDescarga = document.getElementById("terceiro-terminal").value.trim();
+        const previsaoStr = document.getElementById("terceiro-previsao").value;
+        const placa = document.getElementById("terceiro-placa").value.trim().toUpperCase();
+        const observacao = document.getElementById("terceiro-obs").value.trim();
+
+        await addDoc(collection(db, "viagens"), {
+          motoristaUid: usuarioAtual.uid,
+          motoristaNome: dadosUsuario.nome || usuarioAtual.email,
+          placa,
+          tipoCarga: "terceiro",
+          produto,
+          terminalDescarga,
+          previsaoLivreSP: previsaoStr ? Timestamp.fromDate(new Date(previsaoStr)) : null,
+          observacao,
+          status: "Carga de terceiro — previsão informada",
+          cidadesDestino: [],
+          chegadasBases: {},
+          criadoEm: serverTimestamp(),
+          atualizadoEm: serverTimestamp()
+        });
+
+        msgTerceiro.style.color = "#15803d";
+        msgTerceiro.textContent = "Enviado! Já aparece no painel de carregamento.";
+        formTerceiro.reset();
+      } catch (err) {
+        msgTerceiro.style.color = "#b91c1c";
+        msgTerceiro.textContent = "Erro ao enviar: " + (err.code || err.message);
+      } finally {
+        btnEnviarTerceiro.disabled = false;
+      }
+    });
+
+    onAuthStateChanged(auth, async (usuario) => {
+      if (!usuario) {
+        window.__cancelarTimerEmergencia?.();
+        window.location.replace("./index.html?sair=1");
+        return;
+      }
+
+      try {
+        const snap = await getDoc(doc(db, "usuarios", usuario.uid));
+        if (!snap.exists()) {
+          mostrarErroSessao("Cadastro de usuário não encontrado.");
+          return;
+        }
+        dadosUsuario = snap.data() || {};
+        const perfil = String(dadosUsuario.perfil || "").trim().toLowerCase();
+
+        if (perfil !== "motorista") {
+          mostrarErroSessao("Perfil não autorizado para esta tela.");
+          return;
+        }
+
+        usuarioAtual = usuario;
+        window.__cancelarTimerEmergencia?.();
+        conteudoMotorista.style.display = "block";
+        escutarViagem(usuario.uid);
+      } catch (err) {
+        console.error("Erro ao validar sessão:", err);
+        mostrarErroSessao("Falha ao validar sessão: " + (err.code || err.message));
+      }
+    });
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
