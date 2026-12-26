@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TGS Viagem — Motorista | ST Solução Transportes</title>
 
-  <!-- CSS externo do TGS Viagem integrado -->
-  <link rel="stylesheet" href="./css/motorista-tgs.css" />
+  <!-- CSS externo do TGS Viagem integrado (com ?v=2 para forçar cache novo) -->
+  <link rel="stylesheet" href="./css/motorista-tgs.css?v=2" />
 
   <!-- Configurações PWA -->
   <link rel="manifest" href="./manifest.json" />
@@ -160,6 +160,13 @@
       <button type="button" class="btn-padrao btn-hist" id="btnHistorico">📁 Histórico</button>
       <button type="button" class="btn-padrao btn-regras" id="btnRegras">⚙️ Regras Comissão</button>
     </div>
+
+    <!-- Backup e Restauração JSON -->
+    <div class="btn-row">
+      <button type="button" class="btn-padrao btn-backup" id="btnFazerBackup">💾 Fazer Backup</button>
+      <button type="button" class="btn-padrao btn-restaurar" id="btnRestaurarBackup">📂 Restaurar Backup</button>
+    </div>
+    <input type="file" id="inputArquivoBackup" accept=".json,application/json" class="oculto" />
 
     <button type="button" class="btn-padrao btn-sair-conta" id="btnSairConta">🚪 Sair da Conta</button>
     <div class="footer-sistema">TGS Viagem integrado ao ST Solução Transportes</div>
@@ -812,6 +819,82 @@
       await salvarDadosUsuario();
       toast("✅ Regras salvas!");
       renderizarPrincipal();
+    });
+
+    // Exporta um arquivo .json com os dados atuais do motorista no Firestore
+    $("btnFazerBackup").addEventListener("click", () => {
+      if (!usuarioAtual) return;
+      const payload = {
+        origemProjeto: "st-solucao",
+        exportadoEm: new Date().toISOString(),
+        uid: usuarioAtual.uid,
+        dadosApp,
+        dadosCompletos,
+        regras: regrasGerais
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-tgs-${(usuarioAtual.placa || "motorista").replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast("💾 Backup JSON baixado!");
+    });
+
+    // Abre o seletor de arquivo para restaurar backup (.json)
+    $("btnRestaurarBackup").addEventListener("click", () => {
+      $("inputArquivoBackup").value = "";
+      $("inputArquivoBackup").click();
+    });
+
+    $("inputArquivoBackup").addEventListener("change", async (event) => {
+      const arquivo = event.target.files && event.target.files[0];
+      if (!arquivo || !usuarioAtual) return;
+
+      try {
+        const texto = await arquivo.text();
+        const bruto = JSON.parse(texto);
+
+        const parseSeNecessario = (campo, padrao) => {
+          if (!campo) return padrao;
+          if (typeof campo === "object") return campo;
+          try { return JSON.parse(campo); } catch { return padrao; }
+        };
+
+        const novoDadosApp = parseSeNecessario(bruto.dadosApp || bruto.controleViagem, { viagemAtiva: null });
+        const novoDadosCompletos = parseSeNecessario(bruto.dadosCompletos, { historico: [], totalFretes: 0, totalComissao: 0 });
+        const novasRegras = parseSeNecessario(bruto.regras || bruto.regrasComissao, regrasGerais);
+
+        if (!confirm("Substituir os dados atuais desta conta pelos dados do arquivo de backup?")) return;
+
+        dadosApp = {
+          viagemAtiva: novoDadosApp.viagemAtiva
+            ? {
+                fretesExtras1: [],
+                freteDoisAtivo: false,
+                fretesExtras2: [],
+                abastecimentos: [],
+                despesas: [],
+                ...novoDadosApp.viagemAtiva
+              }
+            : null
+        };
+        dadosCompletos = {
+          historico: Array.isArray(novoDadosCompletos.historico) ? novoDadosCompletos.historico : [],
+          totalFretes: Number(novoDadosCompletos.totalFretes || 0),
+          totalComissao: Number(novoDadosCompletos.totalComissao || 0)
+        };
+        regrasGerais = { ...regrasGerais, ...novasRegras };
+
+        await salvarDadosUsuario();
+        toast("📂 Backup restaurado e salvo no Firestore!");
+        renderizarPrincipal();
+      } catch (err) {
+        alert("Arquivo de backup inválido: " + (err.message || "erro ao ler JSON"));
+      }
     });
 
     // Navegação, tema e logout
