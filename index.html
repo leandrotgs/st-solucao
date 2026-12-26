@@ -1,218 +1,231 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Acesso — ST Solução Transportes</title>
-  <link rel="stylesheet" href="./css/estilos.css" />
-</head>
-<body class="pagina-login">
+<!DOCTYPE html> <!-- Declara o documento como HTML5 -->
+<html lang="pt-BR"> <!-- Define o idioma da página como português do Brasil -->
+<head> <!-- Cabeçalho com metadados, estilos e configuração PWA -->
+  <meta charset="UTF-8" /> <!-- Garante acentuação correta em UTF-8 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Ajusta a escala para telas mobile -->
+  <title>Acesso — ST Solução Transportes</title> <!-- Título exibido na aba/janela do app -->
+  <link rel="stylesheet" href="./css/estilos.css" /> <!-- Carrega o CSS compartilhado do projeto -->
+  <link rel="manifest" href="./manifest.json" /> <!-- Vincula o manifesto PWA para instalação no celular -->
+  <meta name="theme-color" content="#0f4c81" /> <!-- Define a cor da barra do sistema no Android -->
+  <meta name="apple-mobile-web-app-capable" content="yes" /> <!-- Permite abrir em tela cheia no iPhone/iPad -->
+  <meta name="apple-mobile-web-app-title" content="ST Solução" /> <!-- Nome curto exibido no iOS -->
+  <link rel="apple-touch-icon" href="./css/icon-192.png" /> <!-- Ícone usado na tela inicial do iOS -->
+</head> <!-- Fim do cabeçalho -->
+<body class="pagina-login"> <!-- Aplica o estilo específico da tela de login -->
 
-  <main class="card-login">
-    <h1>ST Solução Transportes</h1>
-    <p class="subtitulo-login">Acesso ao Sistema de Fluxo e Carregamento</p>
+  <main class="card-login"> <!-- Contêiner central do formulário de acesso -->
+    <h1>ST Solução Transportes</h1> <!-- Título principal do sistema -->
+    <p class="subtitulo-login">Acesso ao Sistema de Fluxo e Carregamento</p> <!-- Subtítulo descritivo -->
 
-    <form id="form-login" onsubmit="return false;">
-      <div class="campo-grupo">
-        <label for="email">E-mail:</label>
-        <input type="email" id="email" placeholder="seu@email.com" autocomplete="email" required />
-      </div>
+    <form id="form-login" onsubmit="return false;"> <!-- Formulário de login (envio tratado via JS) -->
+      <div class="campo-grupo"> <!-- Grupo do campo de e-mail -->
+        <label for="email">E-mail:</label> <!-- Rótulo acessível do e-mail -->
+        <input type="email" id="email" placeholder="seu@email.com" autocomplete="email" required /> <!-- Campo de e-mail -->
+      </div> <!-- Fim do grupo de e-mail -->
 
-      <div class="campo-grupo">
-        <label for="senha">Senha:</label>
-        <div class="senha-wrapper">
-          <input type="password" id="senha" placeholder="Digite sua senha" autocomplete="current-password" required />
-          <button type="button" id="btn-toggle-senha" class="btn-olho" aria-label="Mostrar senha">
-            👁️
-          </button>
-        </div>
-      </div>
+      <div class="campo-grupo"> <!-- Grupo do campo de senha -->
+        <label for="senha">Senha:</label> <!-- Rótulo acessível da senha -->
+        <div class="senha-wrapper"> <!-- Contêiner para alinhar campo e botão de exibir senha -->
+          <input type="password" id="senha" placeholder="Digite sua senha" autocomplete="current-password" required /> <!-- Campo de senha -->
+          <button type="button" id="btn-toggle-senha" class="btn-olho" aria-label="Mostrar senha"> <!-- Botão para alternar visibilidade -->
+            👁️ <!-- Ícone inicial de senha oculta -->
+          </button> <!-- Fim do botão de olho -->
+        </div> <!-- Fim do wrapper de senha -->
+      </div> <!-- Fim do grupo de senha -->
 
-      <button type="submit" id="btn-entrar" class="btn-etapa btn-azul">
-        Entrar
-      </button>
+      <button type="submit" id="btn-entrar" class="btn-etapa btn-azul"> <!-- Botão principal de autenticação -->
+        Entrar <!-- Texto do botão -->
+      </button> <!-- Fim do botão Entrar -->
 
-      <button type="button" id="btn-esqueci-senha" class="btn-link-senha">
-        Esqueci minha senha
-      </button>
+      <button type="button" id="btn-esqueci-senha" class="btn-link-senha"> <!-- Botão para recuperação de senha -->
+        Esqueci minha senha <!-- Texto do link -->
+      </button> <!-- Fim do botão Esqueci minha senha -->
 
-      <div id="msg-erro" class="msg-feedback" style="margin-top: 10px; word-break: break-word;"></div>
-      <div id="diag-auth" class="msg-feedback msg-neutro" style="margin-top: 6px; font-size: 12px;">
-        Módulo: aguardando...
-      </div>
-    </form>
-  </main>
+      <div id="msg-erro" class="msg-feedback" style="margin-top: 10px; word-break: break-word;"></div> <!-- Área de mensagens de erro/sucesso -->
+      <div id="diag-auth" class="msg-feedback msg-neutro" style="margin-top: 6px; font-size: 12px;"> <!-- Área de diagnóstico técnico -->
+        Módulo: aguardando... <!-- Estado inicial do diagnóstico -->
+      </div> <!-- Fim do diagnóstico -->
+    </form> <!-- Fim do formulário -->
+  </main> <!-- Fim do card de login -->
 
-  <script>
-    (function () {
-      const inputSenha = document.getElementById("senha");
-      const btnToggleSenha = document.getElementById("btn-toggle-senha");
-      const diag = document.getElementById("diag-auth");
+  <script> <!-- Script clássico para UI local (mostrar/ocultar senha e origem) -->
+    (function () { // IIFE para isolar variáveis no escopo local
+      const inputSenha = document.getElementById("senha"); // Referência ao input de senha
+      const btnToggleSenha = document.getElementById("btn-toggle-senha"); // Referência ao botão de olho
+      const diag = document.getElementById("diag-auth"); // Referência ao texto de diagnóstico
 
-      if (inputSenha && btnToggleSenha) {
-        btnToggleSenha.addEventListener("click", () => {
-          const estaOculta = inputSenha.type === "password";
-          inputSenha.type = estaOculta ? "text" : "password";
-          btnToggleSenha.textContent = estaOculta ? "🙈" : "👁️";
-          btnToggleSenha.setAttribute("aria-label", estaOculta ? "Ocultar senha" : "Mostrar senha");
-        });
-      }
+      if (inputSenha && btnToggleSenha) { // Garante que ambos os elementos existem
+        btnToggleSenha.addEventListener("click", () => { // Ouve o clique no botão de senha
+          const estaOculta = inputSenha.type === "password"; // Verifica se a senha está oculta
+          inputSenha.type = estaOculta ? "text" : "password"; // Alterna entre texto e senha
+          btnToggleSenha.textContent = estaOculta ? "🙈" : "👁️"; // Atualiza o ícone visual
+          btnToggleSenha.setAttribute("aria-label", estaOculta ? "Ocultar senha" : "Mostrar senha"); // Atualiza acessibilidade
+        }); // Fim do listener de clique
+      } // Fim do if de senha
 
-      if (diag) {
-        diag.textContent = "Origem: " + (window.location.origin || window.location.protocol);
-      }
-    })();
-  </script>
+      if (diag) { // Atualiza o diagnóstico com a origem atual (ex.: https://leandrotgs.github.io)
+        diag.textContent = "Origem: " + (window.location.origin || window.location.protocol); // Exibe origem
+      } // Fim do if de diagnóstico
+    })(); // Executa a IIFE imediatamente
+  </script> <!-- Fim do script de UI -->
 
-  <script type="module">
-    const msgErro = document.getElementById("msg-erro");
-    const diagAuth = document.getElementById("diag-auth");
-    const formLogin = document.getElementById("form-login");
-    const inputEmail = document.getElementById("email");
-    const inputSenha = document.getElementById("senha");
-    const btnEntrar = document.getElementById("btn-entrar");
-    const btnEsqueciSenha = document.getElementById("btn-esqueci-senha");
+  <script type="module"> <!-- Módulo ES para Firebase Auth, Firestore e redirecionamento por perfil -->
+    const msgErro = document.getElementById("msg-erro"); // Elemento de feedback visual
+    const diagAuth = document.getElementById("diag-auth"); // Elemento de status do Firebase
+    const formLogin = document.getElementById("form-login"); // Formulário de login
+    const inputEmail = document.getElementById("email"); // Campo de e-mail
+    const inputSenha = document.getElementById("senha"); // Campo de senha
+    const btnEntrar = document.getElementById("btn-entrar"); // Botão Entrar
+    const btnEsqueciSenha = document.getElementById("btn-esqueci-senha"); // Botão Esqueci minha senha
 
-    function mostrarMensagem(texto, cor = "#b91c1c") {
-      if (!msgErro) return;
-      msgErro.style.color = cor;
-      msgErro.textContent = texto;
-    }
+    function mostrarMensagem(texto, cor = "#b91c1c") { // Exibe feedback colorido na tela
+      if (!msgErro) return; // Sai se o elemento não existir
+      msgErro.style.color = cor; // Define cor (vermelho padrão, cinza ou verde)
+      msgErro.textContent = texto; // Escreve a mensagem sem interpretar HTML
+    } // Fim de mostrarMensagem
 
-    window.addEventListener("error", (ev) => {
-      mostrarMensagem("Erro JS: " + (ev.message || "falha no módulo"));
-    });
-    window.addEventListener("unhandledrejection", (ev) => {
-      const r = ev.reason || {};
-      mostrarMensagem("Promise: " + (r.code || r.message || String(r)));
-    });
+    window.addEventListener("error", (ev) => { // Captura erros síncronos não tratados
+      mostrarMensagem("Erro JS: " + (ev.message || "falha no módulo")); // Mostra o erro na tela
+    }); // Fim do listener error
+    window.addEventListener("unhandledrejection", (ev) => { // Captura Promises rejeitadas sem catch
+      const r = ev.reason || {}; // Extrai motivo da rejeição
+      mostrarMensagem("Promise: " + (r.code || r.message || String(r))); // Mostra código/mensagem
+    }); // Fim do listener unhandledrejection
 
-    let auth, db, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, doc, getDoc;
+    let auth, db, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, doc, getDoc; // Referências carregadas dinamicamente
 
-    try {
-      const cfg = await import("./js/firebase-config.js");
-      auth = cfg.auth;
-      db = cfg.db;
+    try { // Tenta importar configuração local e SDKs modulares do Firebase
+      const cfg = await import("./js/firebase-config.js"); // Importa instância inicializada do Firebase
+      auth = cfg.auth; // Extrai Auth
+      db = cfg.db; // Extrai Firestore
 
-      const authMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js");
-      signInWithEmailAndPassword = authMod.signInWithEmailAndPassword;
-      sendPasswordResetEmail = authMod.sendPasswordResetEmail;
-      onAuthStateChanged = authMod.onAuthStateChanged;
-      signOut = authMod.signOut;
+      const authMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"); // Importa funções Auth
+      signInWithEmailAndPassword = authMod.signInWithEmailAndPassword; // Login e-mail/senha
+      sendPasswordResetEmail = authMod.sendPasswordResetEmail; // Reset de senha
+      onAuthStateChanged = authMod.onAuthStateChanged; // Observador de sessão
+      signOut = authMod.signOut; // Logout
 
-      const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-      doc = fsMod.doc;
-      getDoc = fsMod.getDoc;
+      const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"); // Importa funções Firestore
+      doc = fsMod.doc; // Referência de documento
+      getDoc = fsMod.getDoc; // Leitura de documento
 
-      if (diagAuth) {
-        diagAuth.textContent = `Firebase OK (${auth.app.options.projectId})`;
-      }
-    } catch (err) {
-      mostrarMensagem("Falha ao importar Firebase: " + (err.code || err.message));
-      if (diagAuth) diagAuth.textContent = "Import falhou";
-    }
+      if (diagAuth) { // Confirma que o Firebase carregou com o projectId correto
+        diagAuth.textContent = `Firebase OK (${auth.app.options.projectId})`; // Mostra ID do projeto
+      } // Fim do if diagAuth
+    } catch (err) { // Trata falha de importação (rede, caminho ou domínio)
+      mostrarMensagem("Falha ao importar Firebase: " + (err.code || err.message)); // Exibe falha
+      if (diagAuth) diagAuth.textContent = "Import falhou"; // Atualiza diagnóstico
+    } // Fim do try/catch de imports
 
-    const params = new URLSearchParams(window.location.search);
-    let bloquearAutoLogin = params.get("sair") === "1";
-    let redirecionando = false;
+    const params = new URLSearchParams(window.location.search); // Lê parâmetros da URL
+    let bloquearAutoLogin = params.get("sair") === "1"; // Evita redirecionar logo após sair
+    let redirecionando = false; // Evita redirecionamentos duplicados
 
-    if (bloquearAutoLogin) {
-      window.history.replaceState({}, "", "./index.html");
-    }
+    if (bloquearAutoLogin) { // Limpa ?sair=1 da barra de endereço sem recarregar
+      window.history.replaceState({}, "", "./index.html"); // Normaliza URL
+    } // Fim do if bloquearAutoLogin
 
-    async function redirecionarPorPerfil(usuario) {
-      if (redirecionando || !db) return;
-      redirecionando = true;
-      mostrarMensagem("Verificando perfil no Firestore...", "#374151");
+    async function redirecionarPorPerfil(usuario) { // Busca perfil no Firestore e envia para a tela correta
+      if (redirecionando || !db) return; // Evita corrida ou uso sem DB
+      redirecionando = true; // Marca redirecionamento em andamento
+      mostrarMensagem("Verificando perfil no Firestore...", "#374151"); // Feedback neutro
 
-      try {
-        const snap = await getDoc(doc(db, "usuarios", usuario.uid));
-        if (!snap.exists()) {
-          redirecionando = false;
-          await signOut(auth);
-          mostrarMensagem(`Sem documento /usuarios/${usuario.uid}. Sessão encerrada.`);
-          return;
-        }
+      try { // Consulta documento /usuarios/{uid}
+        const snap = await getDoc(doc(db, "usuarios", usuario.uid)); // Lê dados do usuário
+        if (!snap.exists()) { // Se não houver cadastro de perfil
+          redirecionando = false; // Libera estado
+          await signOut(auth); // Encerra sessão órfã
+          mostrarMensagem(`Sem documento /usuarios/${usuario.uid}. Sessão encerrada.`); // Informa erro
+          return; // Interrompe redirecionamento
+        } // Fim do if snap.exists
 
-        const dados = snap.data() || {};
-        const perfil = String(dados.perfil || "").trim().toLowerCase();
+        const dados = snap.data() || {}; // Extrai campos do documento
+        const perfil = String(dados.perfil || "").trim().toLowerCase(); // Normaliza nome do perfil
 
-        if (perfil === "carregamento") {
-          window.location.replace("./painel-carregamento.html");
-        } else if (perfil === "motorista") {
-          window.location.replace("./motorista.html");
-        } else if (perfil === "base") {
-          const cidade = encodeURIComponent(dados.baseCidade || "Sinop");
-          window.location.replace(`./base.html?cidade=${cidade}`);
-        } else {
-          redirecionando = false;
-          await signOut(auth);
-          mostrarMensagem(`Perfil inválido ("${dados.perfil || "vazio"}"). Sessão encerrada.`);
-        }
-      } catch (err) {
-        redirecionando = false;
-        mostrarMensagem("Erro Firestore: " + (err.code || err.message));
-      }
-    }
+        if (perfil === "carregamento") { // Perfil operacional de SP/patio
+          window.location.replace("./painel-carregamento.html"); // Abre painel de carregamento
+        } else if (perfil === "motorista") { // Perfil do motorista
+          window.location.replace("./motorista.html"); // Abre tela do motorista
+        } else if (perfil === "base") { // Perfil de base regional no MT
+          const cidade = encodeURIComponent(dados.baseCidade || "Sinop"); // Codifica cidade base
+          window.location.replace(`./base.html?cidade=${cidade}`); // Abre painel da base
+        } else { // Perfil desconhecido ou vazio
+          redirecionando = false; // Libera estado
+          await signOut(auth); // Encerra sessão inválida
+          mostrarMensagem(`Perfil inválido ("${dados.perfil || "vazio"}"). Sessão encerrada.`); // Informa erro
+        } // Fim do if/else de perfil
+      } catch (err) { // Trata erro de leitura no Firestore
+        redirecionando = false; // Libera estado
+        mostrarMensagem("Erro Firestore: " + (err.code || err.message)); // Exibe erro
+      } // Fim do try/catch
+    } // Fim de redirecionarPorPerfil
 
-    if (auth && onAuthStateChanged) {
-      onAuthStateChanged(auth, (usuario) => {
-        if (bloquearAutoLogin) {
-          bloquearAutoLogin = false;
-          return;
-        }
-        if (usuario) redirecionarPorPerfil(usuario);
-      });
-    }
+    if (auth && onAuthStateChanged) { // Escuta sessão ativa ao abrir o app/página
+      onAuthStateChanged(auth, (usuario) => { // Dispara quando muda o estado de autenticação
+        if (bloquearAutoLogin) { // Se veio de logout explícito
+          bloquearAutoLogin = false; // Consome o bloqueio uma única vez
+          return; // Mantém na tela de login
+        } // Fim do if bloquearAutoLogin
+        if (usuario) redirecionarPorPerfil(usuario); // Redireciona usuário já autenticado
+      }); // Fim do onAuthStateChanged
+    } // Fim do if auth
 
-    formLogin?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!auth || !signInWithEmailAndPassword) {
-        mostrarMensagem("Firebase não carregou. Verifique ./js/firebase-config.js.");
-        return;
-      }
+    formLogin?.addEventListener("submit", async (e) => { // Trata envio do formulário de login
+      e.preventDefault(); // Impede recarregamento padrão do navegador
+      if (!auth || !signInWithEmailAndPassword) { // Garante SDK carregado
+        mostrarMensagem("Firebase não carregou. Verifique ./js/firebase-config.js."); // Alerta erro
+        return; // Interrompe envio
+      } // Fim do if auth
 
-      bloquearAutoLogin = false;
-      btnEntrar.disabled = true;
-      mostrarMensagem("Autenticando...", "#374151");
+      bloquearAutoLogin = false; // Permite redirecionar após login manual
+      btnEntrar.disabled = true; // Evita cliques duplos
+      mostrarMensagem("Autenticando...", "#374151"); // Feedback de progresso
 
-      try {
-        const email = inputEmail.value.trim();
-        const senha = inputSenha.value;
-        const cred = await signInWithEmailAndPassword(auth, email, senha);
-        await redirecionarPorPerfil(cred.user);
-      } catch (err) {
-        const cod = err?.code || "erro";
-        if (cod === "auth/invalid-credential" || cod === "auth/wrong-password" || cod === "auth/user-not-found") {
-          mostrarMensagem(`E-mail ou senha incorretos (${cod}).`);
-        } else {
-          mostrarMensagem(`Erro Auth (${cod}): ${err.message || ""}`);
-        }
-      } finally {
-        btnEntrar.disabled = false;
-      }
-    });
+      try { // Executa autenticação no Firebase Auth
+        const email = inputEmail.value.trim(); // Remove espaços extras do e-mail
+        const senha = inputSenha.value; // Captura senha digitada
+        const cred = await signInWithEmailAndPassword(auth, email, senha); // Autentica usuário
+        await redirecionarPorPerfil(cred.user); // Redireciona conforme perfil
+      } catch (err) { // Trata falhas de credenciais ou rede
+        const cod = err?.code || "erro"; // Código do erro Auth
+        if (cod === "auth/invalid-credential" || cod === "auth/wrong-password" || cod === "auth/user-not-found") { // Credenciais inválidas
+          mostrarMensagem(`E-mail ou senha incorretos (${cod}).`); // Mensagem amigável
+        } else { // Outros erros do Firebase Auth
+          mostrarMensagem(`Erro Auth (${cod}): ${err.message || ""}`); // Detalhe técnico
+        } // Fim do if/else de código
+      } finally { // Executa sempre ao finalizar
+        btnEntrar.disabled = false; // Reabilita botão Entrar
+      } // Fim do finally
+    }); // Fim do submit
 
-    btnEsqueciSenha?.addEventListener("click", async () => {
-      if (!auth || !sendPasswordResetEmail) {
-        mostrarMensagem("Firebase não carregou.");
-        return;
-      }
-      const email = inputEmail.value.trim();
-      if (!email) {
-        mostrarMensagem("Digite o e-mail acima para enviar o link.");
-        return;
-      }
-      btnEsqueciSenha.disabled = true;
-      try {
-        await sendPasswordResetEmail(auth, email);
-        mostrarMensagem("Link enviado! Verifique caixa de entrada e spam.", "#15803d");
-      } catch (err) {
-        mostrarMensagem(`Erro reset (${err.code || "erro"}): ${err.message || ""}`);
-      } finally {
-        btnEsqueciSenha.disabled = false;
-      }
-    });
-  </script>
-</body>
-</html>
+    btnEsqueciSenha?.addEventListener("click", async () => { // Trata clique em "Esqueci minha senha"
+      if (!auth || !sendPasswordResetEmail) { // Garante SDK carregado
+        mostrarMensagem("Firebase não carregou."); // Alerta erro
+        return; // Interrompe ação
+      } // Fim do if auth
+      const email = inputEmail.value.trim(); // Lê e-mail informado
+      if (!email) { // Exige e-mail preenchido
+        mostrarMensagem("Digite o e-mail acima para enviar o link."); // Solicita e-mail
+        return; // Interrompe envio
+      } // Fim do if email
+      btnEsqueciSenha.disabled = true; // Evita envios repetidos
+      try { // Envia e-mail de redefinição via Firebase
+        await sendPasswordResetEmail(auth, email); // Dispara reset de senha
+        mostrarMensagem("Link enviado! Verifique caixa de entrada e spam.", "#15803d"); // Confirma em verde
+      } catch (err) { // Trata erro no envio do link
+        mostrarMensagem(`Erro reset (${err.code || "erro"}): ${err.message || ""}`); // Exibe erro
+      } finally { // Restaura botão ao fim
+        btnEsqueciSenha.disabled = false; // Reabilita botão
+      } // Fim do finally
+    }); // Fim do listener de reset
+  </script> <!-- Fim do módulo Firebase -->
+
+  <script> // Registra o Service Worker do PWA após o carregamento da página
+    if ("serviceWorker" in navigator) { // Verifica se o navegador suporta Service Worker
+      window.addEventListener("load", () => { // Aguarda o DOM e recursos iniciais carregarem
+        navigator.serviceWorker.register("./sw.js").catch(() => {}); // Registra sw.js na raiz do Pages
+      }); // Fim do listener load
+    } // Fim do if serviceWorker
+  </script> <!-- Fim do registro PWA -->
+</body> <!-- Fim do corpo da página -->
+</html> <!-- Fim do documento -->
