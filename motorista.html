@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>App do Motorista — ST Solução Transportes</title>
+  <!-- Estilos compartilhados e configuração PWA -->
   <link rel="stylesheet" href="./css/estilos.css" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f4c81" />
@@ -51,6 +52,7 @@
 </head>
 <body>
 
+  <!-- Cabeçalho com identificação da viagem e botão de logout -->
   <header class="card-topo-viagem">
     <div class="topo-linha">
       <div>
@@ -66,6 +68,7 @@
     </div>
   </header>
 
+  <!-- Mensagens de sessão e botão de emergência (caso a validação demore mais de 7s) -->
   <div id="aviso-sessao" class="msg-feedback msg-neutro" style="display: none; padding: 14px;"></div>
 
   <div id="caixa-emergencia" style="display: none; padding: 0 14px 14px;">
@@ -74,8 +77,10 @@
     </button>
   </div>
 
+  <!-- Conteúdo principal exibido após confirmar perfil motorista -->
   <main id="conteudo-motorista" class="container-motorista" style="display: none;">
 
+    <!-- Bloco exibido quando não há viagem ativa (ou quando foi CONCLUIDA/CANCELADA) -->
     <section class="secao" id="secao-sem-viagem">
       <small class="status-label">Nenhuma viagem em andamento</small>
       <p style="margin: 6px 0 12px; color: #4b5563;">
@@ -98,6 +103,7 @@
       <div id="msg-inicio" class="msg-feedback"></div>
     </section>
 
+    <!-- Bloco exibido enquanto houver viagem em andamento -->
     <div id="secao-viagem-ativa" style="display: none;">
 
       <section class="secao">
@@ -119,9 +125,11 @@
           4. Saí de São Paulo (Rumo às bases)
         </button>
 
+        <!-- Botões dinâmicos de chegada por base -->
         <div id="resumo-bases" class="msg-feedback msg-neutro" style="display: none; margin-top: 10px;"></div>
         <div id="acoes-bases-motorista" style="margin-top: 8px; display: grid; gap: 8px;"></div>
 
+        <!-- Formulário expansível de previsão e observação -->
         <button type="button" id="btn-toggle-previsao" class="btn-etapa btn-cinza" style="margin-top: 14px;">
           Atualizar previsão
         </button>
@@ -147,6 +155,7 @@
 
     </div>
 
+    <!-- Formulário expansível para registro de carga de terceiro -->
     <details class="secao" id="secao-terceiro">
       <summary class="titulo-secao-motorista titulo-terceiro" style="cursor: pointer;">
         Registrar Carga de Terceiro
@@ -190,6 +199,7 @@
 
   </main>
 
+  <!-- Script de proteção: timer de 7s e limpeza de sessão em caso de travamento -->
   <script>
     (function () {
       const aviso = document.getElementById("aviso-sessao");
@@ -253,6 +263,7 @@
     })();
   </script>
 
+  <!-- Módulo principal: Firebase Auth e Firestore em tempo real -->
   <script type="module">
     import { auth, db } from "./js/firebase-config.js";
     import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
@@ -305,6 +316,7 @@
     let dadosUsuario = {};
     let unsubscribeViagem = null;
 
+    // Remove acentos e espaços para comparar nomes de base com segurança
     function normalizarChaveBase(nome) {
       return String(nome || "")
         .normalize("NFD")
@@ -313,6 +325,7 @@
         .toLowerCase();
     }
 
+    // Extrai a lista de cidades/bases da viagem
     function obterBasesDaViagem(v) {
       if (Array.isArray(v?.cidadesDestino) && v.cidadesDestino.length > 0) {
         return v.cidadesDestino.map((c) => String(c).trim()).filter(Boolean);
@@ -344,6 +357,7 @@
       window.__limparArmazenamentoFirebase?.();
     };
 
+    // Traduz status internos para exibição no topo e nos feedbacks
     function labelStatus(status) {
       const mapa = {
         EM_VIAGEM_SP: "Em viagem (MT → SP)",
@@ -355,6 +369,7 @@
         EM_VIAGEM_MT: "Em viagem (SP → MT)",
         CHEGOU_BASE: "Chegada registrada em base",
         CONCLUIDA: "Todas as bases concluídas",
+        CANCELADA: "Viagem cancelada",
         "Carga de terceiro — previsão informada": "Carga de terceiro — previsão informada"
       };
       return mapa[status] || status || "Em andamento";
@@ -389,6 +404,7 @@
       metaBasesTopo.textContent = `Bases: ${feitas}/${bases.length}`;
     }
 
+    // Abre/fecha formulário de previsão e observação
     btnTogglePrevisao?.addEventListener("click", () => {
       if (!formAtualizar) return;
       const aberta = formAtualizar.style.display !== "none";
@@ -396,6 +412,7 @@
       btnTogglePrevisao.textContent = aberta ? "Atualizar previsão" : "Ocultar previsão";
     });
 
+    // Inicia nova viagem própria (MT → SP)
     btnIniciarViagem?.addEventListener("click", async () => {
       if (!usuarioAtual) return;
       btnIniciarViagem.disabled = true;
@@ -432,6 +449,7 @@
       }
     });
 
+    // Marca chegada na base selecionada e conclui viagem quando todas forem entregues
     async function marcarChegadaBase(baseNome) {
       if (!viagemAtivaId || !viagemAtual) return;
 
@@ -511,8 +529,9 @@
       });
     }
 
+    // Trata tanto CONCLUIDA quanto CANCELADA como "sem viagem ativa"
     function alternarEstadoViagem(v) {
-      const temEmAndamento = Boolean(v) && v.status !== "CONCLUIDA";
+      const temEmAndamento = Boolean(v) && v.status !== "CONCLUIDA" && v.status !== "CANCELADA";
 
       atualizarTopoViagem(v, temEmAndamento);
 
@@ -548,6 +567,7 @@
       }
     });
 
+    // Escuta em tempo real a viagem mais recente do motorista logado
     function escutarViagem(uid) {
       limparEscuta();
       const q = query(collection(db, "viagens"), where("motoristaUid", "==", uid));
@@ -573,6 +593,7 @@
       );
     }
 
+    // Atualiza etapa operacional em 1 toque
     botoesEtapa.forEach((btn) => {
       btn.addEventListener("click", async () => {
         if (!viagemAtivaId) return;
@@ -595,6 +616,7 @@
       });
     });
 
+    // Salva previsão de ficar livre em SP e observação
     formAtualizar.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!viagemAtivaId) return;
@@ -620,6 +642,7 @@
       }
     });
 
+    // Envia registro de carga de terceiro para o painel de carregamento
     formTerceiro.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!usuarioAtual) {
@@ -665,6 +688,7 @@
       }
     });
 
+    // Validação de autenticação e perfil do usuário
     onAuthStateChanged(auth, async (usuario) => {
       if (!usuario) {
         window.__cancelarTimerEmergencia?.();
@@ -697,6 +721,7 @@
     });
   </script>
 
+  <!-- Registro do Service Worker PWA -->
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
