@@ -283,4 +283,3 @@ function iniciarEscutaPainel() { // Escuta em tempo real na coleção /viagens
 
 configurarBotaoSair("btn-sair"); // Configura logout
 exigirPerfil(["carregamento"], () => iniciarEscutaPainel()); // Valida perfil antes de ouvir
-
