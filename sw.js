@@ -1,4 +1,4 @@
-const CACHE_NAME = "st-solucao-v1";
+const CACHE_NAME = "st-solucao-v2";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -14,4 +14,3 @@ self.addEventListener("fetch", (event) => {
     fetch(event.request).catch(() => caches.match(event.request))
   );
 });
-
