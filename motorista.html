@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TGS Viagem — Motorista | ST Solução Transportes</title>
 
-  <!-- CSS externo do TGS Viagem integrado (com ?v=2 para forçar cache novo) -->
-  <link rel="stylesheet" href="./css/motorista-tgs.css?v=2" />
+  <!-- CSS externo do TGS Viagem integrado -->
+  <link rel="stylesheet" href="./css/motorista-tgs.css?v=3" />
 
   <!-- Configurações PWA -->
   <link rel="manifest" href="./manifest.json" />
@@ -364,6 +364,53 @@
       if (media >= regrasGerais.mediaAlta) return { pct: regrasGerais.comissaoAlta, cls: "green", msg: `${media.toFixed(2).replace(".", ",")} km/L — Ótima!` };
       if (media >= regrasGerais.mediaMedia) return { pct: regrasGerais.comissaoMedia, cls: "yellow", msg: `${media.toFixed(2).replace(".", ",")} km/L — Regular` };
       return { pct: regrasGerais.comissaoBaixa, cls: "red", msg: `${media.toFixed(2).replace(".", ",")} km/L — Baixa` };
+    }
+
+    // Normaliza backups exportados pelo TGS Viagem (estrutura embrulhada em `usuario` e strings JSON)
+    function normalizarBackupTGS(bruto) {
+      const parseSeNecessario = (campo, padrao) => {
+        if (!campo) return padrao;
+        if (typeof campo === "object") return campo;
+        try { return JSON.parse(campo); } catch { return padrao; }
+      };
+
+      const u = parseSeNecessario(bruto.usuario, bruto);
+      const dadosAppRaw = parseSeNecessario(
+        u.dadosApp || bruto.controleViagem,
+        { viagemAtiva: null }
+      );
+      const dadosCompletosRaw = parseSeNecessario(
+        u.dadosCompletos || bruto.dadosCompletos,
+        { historico: [], totalFretes: 0, totalComissao: 0 }
+      );
+      const regrasRaw = parseSeNecessario(
+        u.regras || bruto.regrasComissao,
+        regrasGerais
+      );
+
+      const viagemAtivaRaw = dadosAppRaw.viagemAtiva || null;
+      const viagemAtiva = viagemAtivaRaw
+        ? {
+            fretesExtras1: [],
+            freteDoisAtivo: false,
+            fretesExtras2: [],
+            abastecimentos: [],
+            despesas: [],
+            ...viagemAtivaRaw
+          }
+        : null;
+
+      return {
+        nome: u.nome || "",
+        placa: u.placa || "",
+        dadosApp: { viagemAtiva },
+        dadosCompletos: {
+          historico: Array.isArray(dadosCompletosRaw.historico) ? dadosCompletosRaw.historico : [],
+          totalFretes: Number(dadosCompletosRaw.totalFretes || 0),
+          totalComissao: Number(dadosCompletosRaw.totalComissao || 0)
+        },
+        regras: { ...regrasGerais, ...regrasRaw }
+      };
     }
 
     // Persiste os dados pessoais do motorista no documento do usuário (st-solucao)
@@ -825,12 +872,18 @@
     $("btnFazerBackup").addEventListener("click", () => {
       if (!usuarioAtual) return;
       const payload = {
+        versao: "1.0",
         origemProjeto: "st-solucao",
-        exportadoEm: new Date().toISOString(),
-        uid: usuarioAtual.uid,
-        dadosApp,
-        dadosCompletos,
-        regras: regrasGerais
+        dataExportacao: new Date().toISOString(),
+        usuario: {
+          uid: usuarioAtual.uid,
+          email: usuarioAtual.email,
+          nome: usuarioAtual.nome || "",
+          placa: usuarioAtual.placa || "",
+          dadosApp,
+          dadosCompletos,
+          regras: regrasGerais
+        }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -857,43 +910,30 @@
       try {
         const texto = await arquivo.text();
         const bruto = JSON.parse(texto);
-
-        const parseSeNecessario = (campo, padrao) => {
-          if (!campo) return padrao;
-          if (typeof campo === "object") return campo;
-          try { return JSON.parse(campo); } catch { return padrao; }
-        };
-
-        const novoDadosApp = parseSeNecessario(bruto.dadosApp || bruto.controleViagem, { viagemAtiva: null });
-        const novoDadosCompletos = parseSeNecessario(bruto.dadosCompletos, { historico: [], totalFretes: 0, totalComissao: 0 });
-        const novasRegras = parseSeNecessario(bruto.regras || bruto.regrasComissao, regrasGerais);
+        const restaurado = normalizarBackupTGS(bruto);
 
         if (!confirm("Substituir os dados atuais desta conta pelos dados do arquivo de backup?")) return;
 
-        dadosApp = {
-          viagemAtiva: novoDadosApp.viagemAtiva
-            ? {
-                fretesExtras1: [],
-                freteDoisAtivo: false,
-                fretesExtras2: [],
-                abastecimentos: [],
-                despesas: [],
-                ...novoDadosApp.viagemAtiva
-              }
-            : null
-        };
-        dadosCompletos = {
-          historico: Array.isArray(novoDadosCompletos.historico) ? novoDadosCompletos.historico : [],
-          totalFretes: Number(novoDadosCompletos.totalFretes || 0),
-          totalComissao: Number(novoDadosCompletos.totalComissao || 0)
-        };
-        regrasGerais = { ...regrasGerais, ...novasRegras };
+        if (restaurado.nome) usuarioAtual.nome = restaurado.nome;
+        if (restaurado.placa) usuarioAtual.placa = restaurado.placa;
 
-        await salvarDadosUsuario();
+        dadosApp = restaurado.dadosApp;
+        dadosCompletos = restaurado.dadosCompletos;
+        regrasGerais = restaurado.regras;
+
+        await setDoc(doc(db, "usuarios", usuarioAtual.uid), {
+          ...(restaurado.nome ? { nome: restaurado.nome } : {}),
+          ...(restaurado.placa ? { placa: restaurado.placa } : {}),
+          dadosApp,
+          dadosCompletos,
+          regras: regrasGerais,
+          atualizadoEm: new Date().toISOString()
+        }, { merge: true });
+
         toast("📂 Backup restaurado e salvo no Firestore!");
         renderizarPrincipal();
       } catch (err) {
-        alert("Arquivo de backup inválido: " + (err.message || "erro ao ler JSON"));
+        alert("Arquivo de backup inválido ou erro ao salvar: " + (err.message || "erro ao ler JSON"));
       }
     });
 
