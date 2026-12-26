@@ -1,0 +1,106 @@
+<!DOCTYPE html> <!-- Declara HTML5 -->
+<html lang="pt-BR"> <!-- Idioma pt-BR -->
+<head> <!-- Cabeçalho -->
+  <meta charset="UTF-8" /> <!-- Codificação UTF-8 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Responsividade -->
+  <title>Painel de Carregamento — ST Solução Transportes</title> <!-- Título da aba -->
+  <link rel="stylesheet" href="./css/estilos.css" /> <!-- CSS compartilhado -->
+</head>
+<body>
+
+  <header> <!-- Cabeçalho operacional -->
+    <div>
+      <h1>Painel de Carregamento — SP</h1>
+      <small>ST Solução Transportes • Fila, Cargas de Terceiro e Retorno MT</small>
+    </div>
+    <div class="topo-acoes">
+      <div id="status-conexao">🟢 Tempo real ativo</div>
+      <button id="btn-sair" type="button" class="btn-sair">Sair</button>
+    </div>
+  </header>
+
+  <section class="secao"> <!-- Tabela 1: fila oficial -->
+    <h2>1. Fila Oficial do Pátio (Ordem de Chegada)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Posição</th>
+          <th>Carreta / Motorista</th>
+          <th>Chegada no Pátio</th>
+          <th>Rota / Carga</th>
+          <th>Ação</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-fila-patio">
+        <tr><td colspan="5" class="vazio">Carregando fila...</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="secao"> <!-- Tabela 2: trânsito e cargas de terceiro -->
+    <h2>2. Em Trânsito / Descarga / Cargas de Terceiro</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Carreta / Motorista</th>
+          <th>Status</th>
+          <th>Produto / Descarga</th>
+          <th>Previsão Descarga</th>
+          <th>Observação</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-em-transito">
+        <tr><td colspan="5" class="vazio">Nenhum registro em trânsito no momento.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="secao"> <!-- Tabela 3: em carregamento e retorno ao MT -->
+    <h2>3. Em Carregamento / Retorno para o MT</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Carreta / Motorista</th>
+          <th>Destino</th>
+          <th>Status</th>
+          <th>Carga Finalizada</th>
+          <th>Ação / ETA por Base</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-em-execucao">
+        <tr><td colspan="5" class="vazio">Nenhuma carga em andamento.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <script type="module" src="./js/painel-carregamento.js"></script> <!-- Lógica do painel -->
+
+  <script type="module"> <!-- Guarda de segurança por perfil -->
+    import { auth, db } from "./js/firebase-config.js"; // Caminho correto dentro de /js/
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    onAuthStateChanged(auth, async (usuario) => {
+      if (!usuario) {
+        window.location.href = "./index.html";
+        return;
+      }
+
+      const snap = await getDoc(doc(db, "usuarios", usuario.uid));
+      const dados = snap.exists() ? snap.data() : {};
+      const perfil = String(dados.perfil || "").trim().toLowerCase();
+
+      if (perfil !== "carregamento") {
+        if (perfil === "motorista") {
+          window.location.href = "./motorista.html";
+        } else if (perfil === "base") {
+          const cidade = encodeURIComponent(dados.baseCidade || "Sinop");
+          window.location.href = `./base.html?cidade=${cidade}`;
+        } else {
+          window.location.href = "./index.html";
+        }
+      }
+    });
+  </script>
+</body>
+</html>

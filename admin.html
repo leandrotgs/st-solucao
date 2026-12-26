@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Cadastro de Usuários | ST Solução</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0f4c81;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #0f4c81;
+      text-align: center;
+    }
+    p.sub {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: #6b7280;
+      text-align: center;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 14px;
+      margin: 12px 0 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: #0f4c81;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #msg {
+      margin-top: 14px;
+      font-size: 14px;
+      text-align: center;
+      min-height: 20px;
+    }
+    .ok { color: #15803d; font-weight: bold; }
+    .erro { color: #b91c1c; font-weight: bold; }
+    .oculto { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Cadastro de Usuários</h1>
+    <p class="sub">ST Solução Transportes — Painel Admin</p>
+
+    <form id="formCadastro">
+      <label for="nome">Nome / Equipe:</label>
+      <input type="text" id="nome" placeholder="Ex.: Equipe SP ou João Silva" required />
+
+      <label for="email">E-mail de acesso:</label>
+      <input type="email" id="email" placeholder="exemplo@email.com" required />
+
+      <label for="senha">Senha inicial (mín. 6 caracteres):</label>
+      <input type="password" id="senha" minlength="6" placeholder="******" required />
+
+      <label for="perfil">Perfil:</label>
+      <select id="perfil" required>
+        <option value="">Selecione...</option>
+        <option value="carregamento">Carregamento</option>
+        <option value="motorista">Motorista</option>
+        <option value="base">Base</option>
+      </select>
+
+      <div id="grupoBase" class="oculto">
+        <label for="baseCidade">Cidade da Base:</label>
+        <input type="text" id="baseCidade" placeholder="Ex.: Sinop" />
+      </div>
+
+      <button type="submit" id="btnSalvar">Criar Usuário</button>
+    </form>
+
+    <div id="msg"></div>
+  </div>
+
+  <script type="module">
+    import "./firebase-config.js";
+    import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // Instância secundária com Auth e Firestore próprios para gravar autenticado
+    const appPrincipal = getApp();
+    const appSecundario = initializeApp(appPrincipal.options, "Secundario");
+    const authSecundario = getAuth(appSecundario);
+    const dbSecundario = getFirestore(appSecundario);
+
+    const form = document.getElementById("formCadastro");
+    const perfilSelect = document.getElementById("perfil");
+    const grupoBase = document.getElementById("grupoBase");
+    const baseCidadeInput = document.getElementById("baseCidade");
+    const btnSalvar = document.getElementById("btnSalvar");
+    const msg = document.getElementById("msg");
+
+    perfilSelect.addEventListener("change", () => {
+      if (perfilSelect.value === "base") {
+        grupoBase.classList.remove("oculto");
+        baseCidadeInput.required = true;
+      } else {
+        grupoBase.classList.add("oculto");
+        baseCidadeInput.required = false;
+        baseCidadeInput.value = "";
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.className = "";
+      msg.textContent = "Criando usuário...";
+      btnSalvar.disabled = true;
+
+      const nome = document.getElementById("nome").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const senha = document.getElementById("senha").value;
+      const perfil = perfilSelect.value;
+      const baseCidade = baseCidadeInput.value.trim();
+
+      try {
+        // 1. Cria a conta no Authentication (sessão ativa no appSecundario)
+        const credencial = await createUserWithEmailAndPassword(authSecundario, email, senha);
+        const uid = credencial.user.uid;
+
+        // 2. Monta os dados
+        const dadosUsuario = { nome, perfil, email };
+        if (perfil === "base" && baseCidade) {
+          dadosUsuario.baseCidade = baseCidade;
+        }
+
+        // 3. Grava usando dbSecundario (autenticado como o próprio usuário)
+        await setDoc(doc(dbSecundario, "usuarios", uid), dadosUsuario);
+
+        // 4. Encerra apenas a sessão temporária
+        await signOut(authSecundario);
+
+        msg.className = "ok";
+        msg.textContent = `Usuário "${nome}" (${perfil}) criado com sucesso!`;
+        form.reset();
+        grupoBase.classList.add("oculto");
+      } catch (err) {
+        msg.className = "erro";
+        if (err.code === "auth/email-already-in-use") {
+          msg.textContent = "Este e-mail já está cadastrado.";
+        } else if (err.code === "permission-denied") {
+          msg.textContent = "Sem permissão no Firestore para gravar em usuarios.";
+        } else {
+          msg.textContent = "Erro: " + err.message;
+        }
+      } finally {
+        btnSalvar.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

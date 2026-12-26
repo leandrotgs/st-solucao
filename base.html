@@ -1,0 +1,39 @@
+<!DOCTYPE html> <!-- Declara HTML5 -->
+<html lang="pt-BR"> <!-- Idioma pt-BR -->
+<head> <!-- Cabeçalho -->
+  <meta charset="UTF-8" /> <!-- UTF-8 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Responsividade -->
+  <title>Acompanhamento das Bases — ST Solução Transportes</title> <!-- Título -->
+  <link rel="stylesheet" href="./css/estilos.css" /> <!-- CSS compartilhado -->
+</head> <!-- Fim head -->
+<body> <!-- Corpo -->
+
+  <header> <!-- Cabeçalho da base -->
+    <div> <!-- Títulos -->
+      <h1 id="titulo-base">Base — Carregando...</h1> <!-- Cidade ativa -->
+      <small>ST Solução Transportes • Acompanhamento sem ligar para o motorista</small> <!-- Subtítulo -->
+    </div> <!-- Fim títulos -->
+    <div class="topo-acoes"> <!-- Controles -->
+      <label for="select-base">Cidade:</label> <!-- Rótulo -->
+      <select id="select-base"> <!-- Bases do MT -->
+        <option value="Sinop">Sinop</option> <!-- Sinop -->
+        <option value="Rondonópolis">Rondonópolis</option> <!-- Rondonópolis -->
+        <option value="Cuiabá">Cuiabá</option> <!-- Cuiabá -->
+        <option value="Nova Mutum">Nova Mutum</option> <!-- Nova Mutum -->
+        <option value="Lucas do Rio Verde">Lucas do Rio Verde</option> <!-- Lucas do Rio Verde -->
+        <option value="Sorriso">Sorriso</option> <!-- Sorriso -->
+      </select> <!-- Fim select -->
+      <button id="btn-sair" type="button" class="btn-sair">Sair</button> <!-- Logout -->
+    </div> <!-- Fim topo-acoes -->
+  </header> <!-- Fim header -->
+
+  <div id="aviso-base" class="msg-feedback msg-neutro" style="display: none; padding: 12px;"></div>
+
+  <main id="lista-viagens" class="grid"> <!-- Grade dos cartões -->
+    <div class="vazio">Carregando viagens da base...</div> <!-- Estado inicial -->
+  </main> <!-- Fim main -->
+
+  <script type="module" src="./js/base.js"></script> <!-- Script único da base -->
+
+</body> <!-- Fim body -->
+</html> <!-- Fim HTML -->
