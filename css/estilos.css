@@ -280,3 +280,20 @@ body.tela-login { /* Fundo azul exclusivo da tela de acesso */
   cursor: pointer;
   text-decoration: underline;
 }
+/* Ajuste responsivo para celular */
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  margin: 0;
+}
+
+table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
