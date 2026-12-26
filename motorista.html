@@ -1,1 +1,779 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TGS Viagem — Motorista | ST Solução Transportes</title>
+
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ST Solução">
+<link rel="apple-touch-icon" href="./css/icon-192.png">
+<meta name="theme-color" content="#1E3A8A">
+
+<style>
+:root {
+  --bg-body: #F4F1EA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --bg-soft-alt: #FAF8F5;
+  --text-main: #1E293B;
+  --text-muted: #64748B;
+  --text-strong: #0F172A;
+  --border-color: #E2E8F0;
+  --input-border: #CBD5E1;
+  --accent-blue: #1D4ED8;
+  --accent-blue-btn: #2563EB;
+}
+body.modo-escuro {
+  --bg-body: #0B1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1E293B;
+  --bg-soft-alt: #0F172A;
+  --text-main: #F1F5F9;
+  --text-muted: #94A3B8;
+  --text-strong: #FFFFFF;
+  --border-color: #273549;
+  --input-border: #334155;
+  --accent-blue: #60A5FA;
+  --accent-blue-btn: #3B82F6;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:var(--bg-body);color:var(--text-main);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:10px;padding-bottom:30px;transition:background 0.25s,color 0.25s}
+.btn-tema-escuro{background:var(--bg-subtle);color:var(--text-main);border:1px solid var(--input-border);padding:7px 11px;border-radius:6px;font-size:13px;cursor:pointer;font-weight:bold}
+.status-rede{width:100%;max-width:520px;background:#FEF3C7;color:#92400E;text-align:center;padding:8px;font-size:13px;font-weight:bold;border-radius:8px;margin-bottom:10px;border:1px solid #F59E0B;display:none}
+.status-rede.offline{display:block}
+#toast-container{position:fixed;bottom:20px;right:20px;z-index:1200}
+.toast{background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 100%);color:white;padding:12px 18px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:0 10px 25px rgba(30,58,138,0.3);margin-top:8px;opacity:0;transition:all 0.3s}
+.toast.mostra{opacity:1}
+.oculto{display:none !important}
+.tela-container{max-width:520px;margin:0 auto;padding:12px;width:100%;background:var(--bg-body);min-height:100vh}
+.header{background:var(--bg-surface);color:var(--text-main);padding:14px 16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;width:100%;border:1px solid var(--border-color);box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+.header .info h2{font-size:18px;margin-bottom:2px;color:var(--accent-blue);font-weight:bold}
+.header .info p{font-size:13px;color:var(--text-muted)}
+.header .botoes-topo{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.header .btn-acao{background:var(--accent-blue-btn);border:none;color:white;padding:8px 11px;border-radius:6px;font-size:13px;cursor:pointer;font-weight:bold}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;width:100%}
+.card{background:var(--bg-surface);border-radius:12px;padding:16px 12px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.04);border:1px solid var(--border-color)}
+.card.green{border-top:4px solid #16A34A}
+.card.yellow{border-top:4px solid #D97706}
+.card.red{border-top:4px solid #DC2626}
+.card h3{font-size:14px;color:var(--text-muted);margin-bottom:6px;font-weight:600}
+.card .value,.valor-comissao{font-size:24px;font-weight:bold;color:var(--text-main)}
+.card.green .value,.card.green .valor-comissao{color:#22C55E}
+.card.yellow .value,.card.yellow .valor-comissao{color:#F59E0B}
+.card.red .value,.card.red .valor-comissao{color:#EF4444}
+.card p{font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.4}
+.bloco-st{background:var(--bg-surface);border:1px solid #0f4c81;border-radius:10px;padding:12px;margin-bottom:12px}
+.bloco-st h4{color:#0f4c81;font-size:14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+body.modo-escuro .bloco-st h4{color:#60A5FA}
+.st-status-badge{background:rgba(15,76,129,0.12);color:#0f4c81;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:bold}
+body.modo-escuro .st-status-badge{color:#93C5FD;background:rgba(96,165,250,0.18)}
+.st-grid-botoes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.btn-st{border:none;border-radius:6px;padding:9px 8px;font-size:12px;font-weight:bold;color:white;cursor:pointer;text-align:center}
+.btn-st-azul{background:#0f4c81}
+.btn-st-verde{background:#15803d}
+.btn-st-laranja{background:#c2410c}
+.btn-st-cinza{background:#64748b}
+.viagem-andamento-pasta{background:var(--bg-surface);border-radius:12px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.04);width:100%;border:1px solid var(--border-color);overflow:hidden}
+.viagem-andamento-topo{background:linear-gradient(90deg,#15803D,#16A34A);color:white;padding:14px;font-size:15px;font-weight:bold;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.viagem-andamento-corpo{padding:14px;display:block;background:var(--bg-soft-alt)}
+.viagem-dados-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.viagem-dado-item label{font-size:12px;color:var(--text-muted);display:block}
+.viagem-dado-item span{font-size:14px;font-weight:600;color:var(--text-main)}
+.bloco-frete-box{background:var(--bg-subtle);padding:10px;border-radius:8px;border:1px solid var(--border-color);margin-bottom:10px}
+.viagem-botoes-linha{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.viagem-botoes-acao{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.btn-padrao{color:white;border:none;padding:10px 8px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:bold;text-align:center}
+.btn-padrao.abast{background:#0284C7}
+.btn-padrao.despesa{background:#7C3AED}
+.btn-padrao.finalizar{background:#DC2626}
+.btn-padrao.editar{background:#2563EB}
+.btn-padrao.excluir{background:#DC2626}
+.btn-iniciar{width:100%;background:linear-gradient(180deg,#16A34A,#15803D);color:white;border:none;padding:14px;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer;margin-bottom:12px}
+.btn-voltar{background:#2563EB;color:white;margin-bottom:12px;width:100%}
+.btn-salvar{background:#16A34A;color:white;width:100%}
+.btn-cancelar{background:#64748B;color:white;width:100%;margin-top:6px}
+.form-group{margin-bottom:10px}
+.form-group label{display:block;margin-bottom:4px;color:var(--text-main);font-weight:500;font-size:14px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px;background:var(--bg-surface);border:2px solid var(--input-border);color:var(--text-main);border-radius:6px;font-size:15px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calc-box{background:rgba(22,163,74,0.14);border-radius:6px;padding:10px;margin-bottom:10px;border:1px solid #22C55E}
+.calc-box h4{color:#22C55E;font-size:13px}
+.calc-box p{font-size:16px;font-weight:bold;color:#22C55E}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.btn-hist{background:#475569;color:white}
+.btn-regras{background:#D97706;color:white}
+.btn-sair-conta{background:#64748B;color:white;width:100%;margin-top:6px}
+.footer-sistema{text-align:center;font-size:12px;color:var(--text-muted);margin-top:16px}
+.item-lista{background:var(--bg-surface);border:1px solid var(--border-color);border-radius:8px;padding:10px;margin-bottom:8px;font-size:13px}
+#avisoSessao{max-width:520px;width:100%;padding:14px;text-align:center;color:#b91c1c;font-weight:bold}
+</style>
+</head>
+<body>
+
+<div id="statusRede" class="status-rede">⚠️ Sem internet: alterações salvas localmente.</div>
+<div id="toast-container"></div>
+<div id="avisoSessao" class="oculto"></div>
+
+<!-- TELA PRINCIPAL -->
+<div id="telaPrincipal" class="tela-container oculto">
+  <div class="header">
+    <div class="info">
+      <h2 id="exibeNome">👤 Motorista</h2>
+      <p id="exibePlaca">🚛 Placa: -</p>
+    </div>
+    <div class="botoes-topo">
+      <button type="button" class="btn-tema-escuro" id="btnTema">🌙</button>
+      <button type="button" class="btn-acao" id="btnSairTop" style="background:#DC2626;">Sair</button>
+    </div>
+  </div>
+
+  <!-- RESUMO FINANCEIRO TGS -->
+  <div class="cards">
+    <div class="card green">
+      <h3>Frete Total</h3>
+      <div class="value" id="freteAtual">R$ 0,00</div>
+      <p id="freteMsg">Nenhuma viagem ativa</p>
+    </div>
+    <div id="cardComissao" class="card yellow">
+      <h3>Comissão</h3>
+      <div class="valor-comissao" id="comissaoValor">R$ 0,00</div>
+      <p id="comissaoMsg">Aguardando abastecimento</p>
+    </div>
+  </div>
+
+  <!-- BOTÃO INICIAR NOVA VIAGEM -->
+  <button class="btn-iniciar" id="btnIniciarViagem">▶ Iniciar Nova Viagem</button>
+
+  <!-- CARD VIAGEM EM ANDAMENTO + STATUS ST SOLUÇÃO -->
+  <div id="caixaViagemAndamento" class="viagem-andamento-pasta oculto">
+    <div class="viagem-andamento-topo" onclick="const c=this.nextElementSibling;c.style.display=c.style.display==='none'?'block':'none';">
+      <span>🚛 Viagem Ativa — <span id="andamentoTituloResumo">-</span></span>
+      <span>▼</span>
+    </div>
+    <div class="viagem-andamento-corpo">
+
+      <!-- STATUS OPERACIONAL INTEGRADO AO PAINEL DE CARREGAMENTO -->
+      <div class="bloco-st">
+        <h4>
+          <span>📡 Status no Painel SP</span>
+          <span class="st-status-badge" id="badgeStatusST">Em viagem (MT → SP)</span>
+        </h4>
+        <div class="st-grid-botoes">
+          <button type="button" class="btn-st btn-st-azul" data-st-status="DESCARREGANDO_SP">1. Descarregando SP</button>
+          <button type="button" class="btn-st btn-st-azul" data-st-status="VAZIO_INDO_ST">2. Vazio → ST</button>
+          <button type="button" class="btn-st btn-st-verde" data-st-status="NO_PATIO_ST">3. No Pátio ST</button>
+          <button type="button" class="btn-st btn-st-laranja" data-st-status="EM_VIAGEM_MT">4. Saí de SP</button>
+        </div>
+        <div id="stFeedback" style="font-size:12px;margin-top:6px;color:var(--text-muted);"></div>
+      </div>
+
+      <div class="viagem-botoes-acao">
+        <button type="button" class="btn-padrao editar" id="btnEditarViagem">📝 Editar Viagem</button>
+        <button type="button" class="btn-padrao excluir" id="btnExcluirViagem">🗑️ Excluir / Desistir</button>
+      </div>
+
+      <div class="bloco-frete-box">
+        <div class="viagem-dados-grid">
+          <div class="viagem-dado-item"><label>📅 Data Início</label><span id="andamentoData">-</span></div>
+          <div class="viagem-dado-item"><label>🚛 KM Inicial</label><span id="andamentoKmInicial">-</span></div>
+          <div class="viagem-dado-item"><label>📦 Produto</label><span id="andamentoProd1">-</span></div>
+          <div class="viagem-dado-item"><label>📍 Destino</label><span id="andamentoDest1">-</span></div>
+          <div class="viagem-dado-item"><label>⚖️ Peso / Preço</label><span id="andamentoPesoPreco1">-</span></div>
+          <div class="viagem-dado-item"><label>💵 Subtotal</label><span id="andamentoVal1" style="color:#16A34A;">R$ 0,00</span></div>
+        </div>
+      </div>
+
+      <div id="areaAbastAndamento" class="oculto">
+        <h4 style="font-size:13px;color:#D97706;margin:8px 0 4px;">⛽ Abastecimentos</h4>
+        <div id="listaAbastAndamento"></div>
+      </div>
+
+      <div id="areaDespesasAndamento" class="oculto">
+        <h4 style="font-size:13px;color:#7C3AED;margin:8px 0 4px;">🛠️ Despesas</h4>
+        <div id="listaDespesasAndamento"></div>
+      </div>
+
+      <div class="viagem-botoes-linha">
+        <button type="button" class="btn-padrao abast" id="btnAbastecerPrincipal">⛽ Abastecer</button>
+        <button type="button" class="btn-padrao despesa" id="btnAbrirDespesa">🛠️ Despesa</button>
+        <button type="button" class="btn-padrao finalizar" id="btnFinalizarViagemPrincipal">✅ Finalizar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AÇÕES RÁPIDAS -->
+  <div class="btn-row">
+    <button type="button" class="btn-padrao btn-hist" id="btnHistorico">📁 Histórico</button>
+    <button type="button" class="btn-padrao btn-regras" id="btnRegras">⚙️ Regras Comissão</button>
+  </div>
+
+  <button type="button" class="btn-padrao btn-sair-conta" id="btnSairConta">🚪 Sair da Conta</button>
+  <div class="footer-sistema">TGS Viagem integrado ao ST Solução Transportes</div>
+</div>
+
+<!-- TELA INICIAR / EDITAR VIAGEM -->
+<div id="telaIniciarViagem" class="tela-container oculto">
+  <button type="button" class="btn-padrao btn-voltar" id="btnVoltarInicio">← Voltar</button>
+  <h2 id="tituloFormViagem" style="margin-bottom:12px;color:var(--accent-blue);text-align:center;">🚛 Iniciar Nova Viagem</h2>
+  <input type="hidden" id="modoEditar" value="0">
+
+  <div class="form-group">
+    <label>📦 Produto</label>
+    <input type="text" id="viagemProduto" placeholder="Ex: Pluma, Soja, Milho">
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>📅 Data Início</label>
+      <input type="date" id="viagemData">
+    </div>
+    <div class="form-group">
+      <label>🚛 KM Inicial</label>
+      <input type="number" id="viagemKmInicial" placeholder="0">
+    </div>
+  </div>
+  <div class="form-group">
+    <label>📍 Origem (Carregamento)</label>
+    <input type="text" id="viagemOrigem" placeholder="Ex: Sinop - MT">
+  </div>
+  <div class="form-group">
+    <label>📍 Destino de Descarga (SP)</label>
+    <input type="text" id="viagemDestino" placeholder="Ex: Santos - SP">
+  </div>
+  <div class="form-group">
+    <label>⏰ Previsão de Descarga / Livre em SP (opcional)</label>
+    <input type="datetime-local" id="viagemPrevisaoSP">
+  </div>
+  <div class="form-row">
+    <div class="form-group">
+      <label>⚖️ Peso (ton)</label>
+      <input type="text" inputmode="decimal" id="viagemPeso" placeholder="36,480">
+    </div>
+    <div class="form-group">
+      <label>💰 Preço / Ton (R$)</label>
+      <input type="text" inputmode="decimal" id="viagemPrecoTon" placeholder="610,00">
+    </div>
+  </div>
+  <div class="calc-box">
+    <h4>💵 Valor Estimado do Frete</h4>
+    <p id="calcValorPorPeso">R$ 0,00</p>
+  </div>
+  <button type="button" class="btn-padrao btn-salvar" id="btnSalvarViagem">✅ Salvar e Avisar Painel SP</button>
+  <button type="button" class="btn-padrao btn-cancelar" id="btnCancelarEdicao">Cancelar</button>
+</div>
+
+<!-- TELA ABASTECER -->
+<div id="telaAbastecer" class="tela-container oculto">
+  <button type="button" class="btn-padrao btn-voltar" id="btnVoltarAbastecer">← Voltar</button>
+  <h2 style="margin-bottom:12px;color:var(--accent-blue);text-align:center;">⛽ Registrar Abastecimento</h2>
+  <div class="form-group"><label>📅 Data</label><input type="date" id="abastData"></div>
+  <div class="form-group"><label>📍 Posto</label><input type="text" id="abastLocal" placeholder="Nome do posto"></div>
+  <div class="form-group"><label>🚛 KM Atual</label><input type="number" id="abastKm"></div>
+  <div class="form-row">
+    <div class="form-group"><label>Diesel (L)</label><input type="number" id="abastLitros" step="0.01"></div>
+    <div class="form-group"><label>R$/L Diesel</label><input type="number" id="abastValorLitro" step="0.01"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Arla 32 (L)</label><input type="number" id="abastArlaLitros" step="0.01"></div>
+    <div class="form-group"><label>R$/L Arla</label><input type="number" id="abastArlaValorLitro" step="0.01"></div>
+  </div>
+  <div class="calc-box"><h4>💵 Total Geral</h4><p id="calcTotalAbast">R$ 0,00</p></div>
+  <button type="button" class="btn-padrao btn-salvar" id="btnSalvarAbastecimento">✅ Salvar Abastecimento</button>
+</div>
+
+<!-- TELA DESPESA -->
+<div id="telaDespesa" class="tela-container oculto">
+  <button type="button" class="btn-padrao btn-voltar" id="btnVoltarDespesa">← Voltar</button>
+  <h2 style="margin-bottom:12px;color:var(--accent-blue);text-align:center;">🛠️ Registrar Despesa</h2>
+  <div class="form-group"><label>📅 Data</label><input type="date" id="despesaData"></div>
+  <div class="form-group">
+    <label>🏷️ Categoria</label>
+    <select id="despesaCategoria">
+      <option>Pedágio</option><option>Refeição</option><option>Borracharia</option>
+      <option>Manutenção</option><option>Hospedagem</option><option>Outros</option>
+    </select>
+  </div>
+  <div class="form-group"><label>💵 Valor (R$)</label><input type="number" id="despesaValor" step="0.01"></div>
+  <div class="form-group"><label>📝 Observação</label><input type="text" id="despesaObs"></div>
+  <button type="button" class="btn-padrao btn-salvar" id="btnSalvarDespesa">✅ Salvar Despesa</button>
+</div>
+
+<!-- TELA FINALIZAR VIAGEM -->
+<div id="telaFinalizarViagem" class="tela-container oculto">
+  <button type="button" class="btn-padrao btn-voltar" id="btnVoltarFinalizar">← Voltar</button>
+  <h2 style="margin-bottom:12px;color:var(--accent-blue);text-align:center;">✅ Finalizar Viagem</h2>
+  <div class="form-group"><label>🚛 KM Final</label><input type="number" id="kmFinal"></div>
+  <div class="form-group"><label>💰 Desconto (R$)</label><input type="number" id="valorDesconto" value="0" step="0.01"></div>
+  <button type="button" class="btn-padrao btn-salvar" id="btnConfirmarFinalizar">✅ Confirmar e Concluir</button>
+</div>
+
+<!-- TELA HISTÓRICO -->
+<div id="telaHistorico" class="tela-container oculto">
+  <button type="button" class="btn-padrao btn-voltar" id="btnVoltarHistorico">← Voltar</button>
+  <h2 style="margin-bottom:12px;color:var(--accent-blue);text-align:center;">📁 Histórico de Viagens</h2>
+  <div id="listaHistorico"></div>
+</div>
+
+<!-- TELA REGRAS -->
+<div id="telaRegras" class="tela-container oculto">
+  <button type="button" class="btn-padrao btn-voltar" id="btnVoltarRegras">← Voltar</button>
+  <h2 style="margin-bottom:12px;color:var(--accent-blue);text-align:center;">⚙️ Regras de Comissão</h2>
+  <div class="form-row">
+    <div class="form-group"><label>Média Alta (≥ km/L)</label><input type="number" id="regraMediaAlta" step="0.1"></div>
+    <div class="form-group"><label>Comissão Alta (%)</label><input type="number" id="regraComissaoAlta" step="0.1"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label>Média Média (≥ km/L)</label><input type="number" id="regraMediaMedia" step="0.1"></div>
+    <div class="form-group"><label>Comissão Média (%)</label><input type="number" id="regraComissaoMedia" step="0.1"></div>
+  </div>
+  <div class="form-group"><label>Comissão Baixa (%)</label><input type="number" id="regraComissaoBaixa" step="0.1"></div>
+  <button type="button" class="btn-padrao btn-salvar" id="btnAplicarRegras">✅ Salvar Regras</button>
+</div>
+
+<script type="module">
+import { auth, db } from "./js/firebase-config.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import {
+  doc, getDoc, setDoc, addDoc, updateDoc, collection, serverTimestamp, Timestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+let usuarioAtual = null;
+let dadosApp = { viagemAtiva: null };
+let dadosCompletos = { historico: [], totalFretes: 0, totalComissao: 0 };
+let regrasGerais = { mediaAlta: 2.5, comissaoAlta: 9, mediaMedia: 2.4, comissaoMedia: 8.5, comissaoBaixa: 7.5 };
+
+const $ = (id) => document.getElementById(id);
+
+function parseNumeroBR(val) {
+  if (typeof val === "number") return isNaN(val) ? 0 : val;
+  let str = String(val || "").trim().replace(/\s+/g, "");
+  if (str.includes(",")) str = str.replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(str);
+  return isNaN(n) ? 0 : n;
+}
+
+function formatarMoeda(v) {
+  return "R$ " + (parseFloat(v) || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function toast(msg) {
+  const c = $("toast-container");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => el.classList.add("mostra"), 40);
+  setTimeout(() => { el.classList.remove("mostra"); setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+function mostrarTela(id) {
+  ["telaPrincipal","telaIniciarViagem","telaAbastecer","telaDespesa","telaFinalizarViagem","telaHistorico","telaRegras"]
+    .forEach((t) => $(t).classList.add("oculto"));
+  $(id).classList.remove("oculto");
+}
+
+function labelStatusST(s) {
+  const m = {
+    EM_VIAGEM_SP: "Em viagem (MT → SP)",
+    DESCARREGANDO_SP: "Descarregando em SP",
+    VAZIO_INDO_ST: "Vazio — indo para a ST",
+    NO_PATIO_ST: "No pátio da ST",
+    EM_VIAGEM_MT: "Em viagem (SP → MT)",
+    CONCLUIDA: "Concluída",
+    CANCELADA: "Cancelada"
+  };
+  return m[s] || s || "Em viagem (MT → SP)";
+}
+
+function calcularComissao(media) {
+  if (!media || media <= 0) return { pct: regrasGerais.comissaoBaixa, cls: "yellow", msg: "Aguardando abastecimento" };
+  if (media >= regrasGerais.mediaAlta) return { pct: regrasGerais.comissaoAlta, cls: "green", msg: `${media.toFixed(2).replace(".",",")} km/L — Ótima!` };
+  if (media >= regrasGerais.mediaMedia) return { pct: regrasGerais.comissaoMedia, cls: "yellow", msg: `${media.toFixed(2).replace(".",",")} km/L — Regular` };
+  return { pct: regrasGerais.comissaoBaixa, cls: "red", msg: `${media.toFixed(2).replace(".",",")} km/L — Baixa` };
+}
+
+async function salvarDadosUsuario() {
+  if (!usuarioAtual) return;
+  await setDoc(doc(db, "usuarios", usuarioAtual.uid), {
+    dadosApp,
+    dadosCompletos,
+    regras: regrasGerais,
+    atualizadoEm: new Date().toISOString()
+  }, { merge: true });
+}
+
+function renderizarPrincipal() {
+  $("exibeNome").textContent = "👤 " + (usuarioAtual.nome || usuarioAtual.email);
+  $("exibePlaca").textContent = "🚛 Placa: " + (usuarioAtual.placa || "Sem placa");
+
+  const v = dadosApp.viagemAtiva;
+  $("btnIniciarViagem").classList.toggle("oculto", Boolean(v));
+  $("caixaViagemAndamento").classList.toggle("oculto", !v);
+
+  if (!v) {
+    $("freteAtual").textContent = "R$ 0,00";
+    $("freteMsg").textContent = "Nenhuma viagem ativa";
+    $("comissaoValor").textContent = "R$ 0,00";
+    $("comissaoMsg").textContent = "Aguardando viagem";
+    $("cardComissao").className = "card yellow";
+    mostrarTela("telaPrincipal");
+    return;
+  }
+
+  const totalFrete = parseNumeroBR(v.peso) * parseNumeroBR(v.precoTonelada);
+  $("freteAtual").textContent = formatarMoeda(totalFrete);
+  $("freteMsg").textContent = "Viagem em andamento";
+  $("andamentoTituloResumo").textContent = `${v.produto || "Carga"} → ${v.destino || "-"}`;
+  $("andamentoData").textContent = v.dataInicio || "-";
+  $("andamentoKmInicial").textContent = (v.kmInicial || 0) + " km";
+  $("andamentoProd1").textContent = v.produto || "-";
+  $("andamentoDest1").textContent = v.destino || "-";
+  $("andamentoPesoPreco1").textContent = `${parseNumeroBR(v.peso).toFixed(3).replace(".",",")} t × ${formatarMoeda(v.precoTonelada)}`;
+  $("andamentoVal1").textContent = formatarMoeda(totalFrete);
+  $("badgeStatusST").textContent = labelStatusST(v.statusST || "EM_VIAGEM_SP");
+
+  // Abastecimentos e cálculo de média
+  const abasts = v.abastecimentos || [];
+  $("areaAbastAndamento").classList.toggle("oculto", abasts.length === 0);
+  $("listaAbastAndamento").innerHTML = abasts.map((a, i) =>
+    `<div class="item-lista"><b>${i+1}º — ${a.data}</b> | ${a.local || "Posto"} | ${a.kmAtual} km | ${formatarMoeda(a.valorGeral)}</div>`
+  ).join("");
+
+  let media = null;
+  if (abasts.length > 0) {
+    const ultKm = abasts[abasts.length - 1].kmAtual;
+    const dist = ultKm - parseFloat(v.kmInicial || 0);
+    const litros = abasts.reduce((s, a) => s + parseFloat(a.litros || 0), 0);
+    if (dist > 0 && litros > 0) media = dist / litros;
+  }
+  const com = calcularComissao(media);
+  $("cardComissao").className = "card " + com.cls;
+  $("comissaoValor").textContent = formatarMoeda(totalFrete * com.pct / 100);
+  $("comissaoMsg").textContent = `${com.msg} (${com.pct}%)`;
+
+  // Despesas
+  const desp = v.despesas || [];
+  $("areaDespesasAndamento").classList.toggle("oculto", desp.length === 0);
+  $("listaDespesasAndamento").innerHTML = desp.map((d) =>
+    `<div class="item-lista"><b>${d.categoria}</b> — ${d.data}: <span style="color:#EF4444;">-${formatarMoeda(d.valor)}</span> ${d.obs ? `(${d.obs})` : ""}</div>`
+  ).join("");
+
+  mostrarTela("telaPrincipal");
+}
+
+// Botões de status ST Solução (atualizam /viagens/{viagemSTId} em tempo real)
+document.querySelectorAll("[data-st-status]").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const v = dadosApp.viagemAtiva;
+    if (!v) return;
+    const novoStatus = btn.dataset.stStatus;
+    try {
+      if (v.viagemSTId) {
+        const payload = { status: novoStatus, atualizadoEm: serverTimestamp() };
+        if (novoStatus === "NO_PATIO_ST") payload.chegadaPatioSP = serverTimestamp();
+        if (novoStatus === "EM_VIAGEM_MT") payload.saidaSP = serverTimestamp();
+        await updateDoc(doc(db, "viagens", v.viagemSTId), payload);
+      }
+      v.statusST = novoStatus;
+      await salvarDadosUsuario();
+      $("badgeStatusST").textContent = labelStatusST(novoStatus);
+      $("stFeedback").textContent = `✅ Painel SP atualizado: ${labelStatusST(novoStatus)}`;
+      toast("📡 Painel de Carregamento atualizado!");
+    } catch (err) {
+      $("stFeedback").textContent = "Erro ao atualizar painel: " + (err.code || err.message);
+    }
+  });
+});
+
+// Iniciar ou editar viagem (envia automaticamente para /viagens)
+$("btnIniciarViagem").addEventListener("click", () => {
+  $("modoEditar").value = "0";
+  $("tituloFormViagem").textContent = "🚛 Iniciar Nova Viagem";
+  $("viagemData").valueAsDate = new Date();
+  $("viagemProduto").value = "";
+  $("viagemOrigem").value = "Sinop - MT";
+  $("viagemDestino").value = "";
+  $("viagemPrevisaoSP").value = "";
+  $("viagemPeso").value = "";
+  $("viagemPrecoTon").value = "";
+  $("calcValorPorPeso").textContent = "R$ 0,00";
+  mostrarTela("telaIniciarViagem");
+});
+
+$("btnEditarViagem").addEventListener("click", () => {
+  const v = dadosApp.viagemAtiva;
+  if (!v) return;
+  $("modoEditar").value = "1";
+  $("tituloFormViagem").textContent = "📝 Editar Viagem";
+  $("viagemProduto").value = v.produto || "";
+  $("viagemData").value = v.dataInicio || "";
+  $("viagemKmInicial").value = v.kmInicial || 0;
+  $("viagemOrigem").value = v.origem || "";
+  $("viagemDestino").value = v.destino || "";
+  $("viagemPeso").value = v.peso || "";
+  $("viagemPrecoTon").value = v.precoTonelada || "";
+  $("calcValorPorPeso").textContent = formatarMoeda(parseNumeroBR(v.peso) * parseNumeroBR(v.precoTonelada));
+  mostrarTela("telaIniciarViagem");
+});
+
+["viagemPeso","viagemPrecoTon"].forEach((id) => {
+  $(id).addEventListener("input", () => {
+    $("calcValorPorPeso").textContent = formatarMoeda(parseNumeroBR($("viagemPeso").value) * parseNumeroBR($("viagemPrecoTon").value));
+  });
+});
+
+$("btnSalvarViagem").addEventListener("click", async () => {
+  const produto = $("viagemProduto").value.trim();
+  const dataInicio = $("viagemData").value;
+  const kmInicial = parseFloat($("viagemKmInicial").value) || 0;
+  const origem = $("viagemOrigem").value.trim();
+  const destino = $("viagemDestino").value.trim();
+  const previsaoStr = $("viagemPrevisaoSP").value;
+  const peso = parseNumeroBR($("viagemPeso").value);
+  const precoTonelada = parseNumeroBR($("viagemPrecoTon").value);
+
+  if (!produto || !destino) {
+    alert("Preencha pelo menos Produto e Destino de Descarga.");
+    return;
+  }
+
+  $("btnSalvarViagem").disabled = true;
+  try {
+    const editando = $("modoEditar").value === "1" && dadosApp.viagemAtiva;
+    const prevTimestamp = previsaoStr ? Timestamp.fromDate(new Date(previsaoStr)) : null;
+
+    if (editando) {
+      Object.assign(dadosApp.viagemAtiva, { produto, dataInicio, kmInicial, origem, destino, peso, precoTonelada });
+      if (dadosApp.viagemAtiva.viagemSTId) {
+        const up = { produto, destinoDescargaSP: destino, atualizadoEm: serverTimestamp() };
+        if (prevTimestamp) up.previsaoLivreSP = prevTimestamp;
+        await updateDoc(doc(db, "viagens", dadosApp.viagemAtiva.viagemSTId), up);
+      }
+    } else {
+      const refST = await addDoc(collection(db, "viagens"), {
+        motoristaUid: usuarioAtual.uid,
+        motoristaNome: usuarioAtual.nome || usuarioAtual.email,
+        placa: usuarioAtual.placa || "",
+        tipoCarga: "propria",
+        produto,
+        destinoDescargaSP: destino,
+        previsaoLivreSP: prevTimestamp,
+        status: "EM_VIAGEM_SP",
+        cidadesDestino: [],
+        chegadasBases: {},
+        criadoEm: serverTimestamp(),
+        atualizadoEm: serverTimestamp()
+      });
+
+      dadosApp.viagemAtiva = {
+        viagemSTId: refST.id,
+        statusST: "EM_VIAGEM_SP",
+        produto, dataInicio, kmInicial, origem, destino,
+        peso, precoTonelada, abastecimentos: [], despesas: []
+      };
+    }
+
+    await salvarDadosUsuario();
+    toast("✅ Viagem salva e enviada ao Painel SP!");
+    renderizarPrincipal();
+  } catch (err) {
+    alert("Erro ao salvar viagem: " + (err.code || err.message));
+  } finally {
+    $("btnSalvarViagem").disabled = false;
+  }
+});
+
+// Excluir / desistir da viagem (cancela no painel SP)
+$("btnExcluirViagem").addEventListener("click", async () => {
+  if (!dadosApp.viagemAtiva) return;
+  if (!confirm("Remover esta viagem e cancelar no Painel de Carregamento SP?")) return;
+  if (dadosApp.viagemAtiva.viagemSTId) {
+    await updateDoc(doc(db, "viagens", dadosApp.viagemAtiva.viagemSTId), {
+      status: "CANCELADA",
+      canceladoEm: serverTimestamp(),
+      atualizadoEm: serverTimestamp()
+    }).catch(() => {});
+  }
+  dadosApp.viagemAtiva = null;
+  await salvarDadosUsuario();
+  renderizarPrincipal();
+});
+
+// Abastecimento
+$("btnAbastecerPrincipal").addEventListener("click", () => {
+  $("abastData").valueAsDate = new Date();
+  $("abastLocal").value = "";
+  $("abastKm").value = "";
+  $("abastLitros").value = "";
+  $("abastValorLitro").value = "";
+  $("abastArlaLitros").value = "";
+  $("abastArlaValorLitro").value = "";
+  $("calcTotalAbast").textContent = "R$ 0,00";
+  mostrarTela("telaAbastecer");
+});
+
+["abastLitros","abastValorLitro","abastArlaLitros","abastArlaValorLitro"].forEach((id) => {
+  $(id).addEventListener("input", () => {
+    const tD = (parseFloat($("abastLitros").value) || 0) * (parseFloat($("abastValorLitro").value) || 0);
+    const tA = (parseFloat($("abastArlaLitros").value) || 0) * (parseFloat($("abastArlaValorLitro").value) || 0);
+    $("calcTotalAbast").textContent = formatarMoeda(tD + tA);
+  });
+});
+
+$("btnSalvarAbastecimento").addEventListener("click", async () => {
+  const litros = parseFloat($("abastLitros").value) || 0;
+  const valorLitro = parseFloat($("abastValorLitro").value) || 0;
+  const arlaLitros = parseFloat($("abastArlaLitros").value) || 0;
+  const arlaValorLitro = parseFloat($("abastArlaValorLitro").value) || 0;
+  const valorGeral = (litros * valorLitro) + (arlaLitros * arlaValorLitro);
+
+  dadosApp.viagemAtiva.abastecimentos.push({
+    data: $("abastData").value,
+    local: $("abastLocal").value.trim(),
+    kmAtual: parseFloat($("abastKm").value) || 0,
+    litros, valorLitro, arlaLitros, arlaValorLitro, valorGeral
+  });
+  await salvarDadosUsuario();
+  renderizarPrincipal();
+});
+
+// Despesa
+$("btnAbrirDespesa").addEventListener("click", () => {
+  $("despesaData").valueAsDate = new Date();
+  $("despesaValor").value = "";
+  $("despesaObs").value = "";
+  mostrarTela("telaDespesa");
+});
+
+$("btnSalvarDespesa").addEventListener("click", async () => {
+  const valor = parseFloat($("despesaValor").value) || 0;
+  if (valor <= 0) return alert("Informe um valor válido.");
+  dadosApp.viagemAtiva.despesas.push({
+    data: $("despesaData").value,
+    categoria: $("despesaCategoria").value,
+    valor,
+    obs: $("despesaObs").value.trim()
+  });
+  await salvarDadosUsuario();
+  renderizarPrincipal();
+});
+
+// Finalizar viagem (marca CONCLUIDA no painel SP)
+$("btnFinalizarViagemPrincipal").addEventListener("click", () => {
+  $("kmFinal").value = dadosApp.viagemAtiva.kmInicial || 0;
+  $("valorDesconto").value = 0;
+  mostrarTela("telaFinalizarViagem");
+});
+
+$("btnConfirmarFinalizar").addEventListener("click", async () => {
+  const v = dadosApp.viagemAtiva;
+  const kmFinal = parseFloat($("kmFinal").value) || 0;
+  const desconto = parseFloat($("valorDesconto").value) || 0;
+  const totalFrete = Math.max(0, (parseNumeroBR(v.peso) * parseNumeroBR(v.precoTonelada)) - desconto);
+
+  if (v.viagemSTId) {
+    await updateDoc(doc(db, "viagens", v.viagemSTId), {
+      status: "CONCLUIDA",
+      atualizadoEm: serverTimestamp()
+    }).catch(() => {});
+  }
+
+  dadosCompletos.historico.unshift({ ...v, kmFinal, desconto, valorFinal: totalFrete, dataFinalizacao: new Date().toISOString() });
+  dadosCompletos.totalFretes = (dadosCompletos.totalFretes || 0) + totalFrete;
+  dadosApp.viagemAtiva = null;
+  await salvarDadosUsuario();
+  toast("✅ Viagem finalizada e salva no histórico!");
+  renderizarPrincipal();
+});
+
+// Histórico e Regras
+$("btnHistorico").addEventListener("click", () => {
+  const h = dadosCompletos.historico || [];
+  $("listaHistorico").innerHTML = h.length === 0
+    ? '<div class="item-lista">Nenhuma viagem finalizada ainda.</div>'
+    : h.map((v) => `<div class="item-lista"><b>${v.dataInicio || "-"} — ${v.produto || "-"} → ${v.destino || "-"}</b><br>Valor: ${formatarMoeda(v.valorFinal)} | KM Final: ${v.kmFinal || 0}</div>`).join("");
+  mostrarTela("telaHistorico");
+});
+
+$("btnRegras").addEventListener("click", () => {
+  $("regraMediaAlta").value = regrasGerais.mediaAlta;
+  $("regraComissaoAlta").value = regrasGerais.comissaoAlta;
+  $("regraMediaMedia").value = regrasGerais.mediaMedia;
+  $("regraComissaoMedia").value = regrasGerais.comissaoMedia;
+  $("regraComissaoBaixa").value = regrasGerais.comissaoBaixa;
+  mostrarTela("telaRegras");
+});
+
+$("btnAplicarRegras").addEventListener("click", async () => {
+  regrasGerais = {
+    mediaAlta: parseFloat($("regraMediaAlta").value) || 2.5,
+    comissaoAlta: parseFloat($("regraComissaoAlta").value) || 9,
+    mediaMedia: parseFloat($("regraMediaMedia").value) || 2.4,
+    comissaoMedia: parseFloat($("regraComissaoMedia").value) || 8.5,
+    comissaoBaixa: parseFloat($("regraComissaoBaixa").value) || 7.5
+  };
+  await salvarDadosUsuario();
+  toast("✅ Regras salvas!");
+  renderizarPrincipal();
+});
+
+// Navegação de volta
+["btnVoltarInicio","btnCancelarEdicao","btnVoltarAbastecer","btnVoltarDespesa","btnVoltarFinalizar","btnVoltarHistorico","btnVoltarRegras"]
+  .forEach((id) => $(id).addEventListener("click", renderizarPrincipal));
+
+// Tema escuro e Sair
+$("btnTema").addEventListener("click", () => {
+  document.body.classList.toggle("modo-escuro");
+  $("btnTema").textContent = document.body.classList.contains("modo-escuro") ? "☀️" : "🌙";
+});
+
+async function sair() {
+  await signOut(auth);
+  window.location.replace("./index.html?sair=1");
+}
+$("btnSairTop").addEventListener("click", sair);
+$("btnSairConta").addEventListener("click", sair);
+
+// Autenticação e carregamento do perfil motorista no projeto st-solucao
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    window.location.replace("./index.html?sair=1");
+    return;
+  }
+  try {
+    const snap = await getDoc(doc(db, "usuarios", user.uid));
+    if (!snap.exists()) {
+      $("avisoSessao").classList.remove("oculto");
+      $("avisoSessao").textContent = "Cadastro de usuário não encontrado no Firestore.";
+      return;
+    }
+    const d = snap.data() || {};
+    if (String(d.perfil || "").trim().toLowerCase() !== "motorista") {
+      $("avisoSessao").classList.remove("oculto");
+      $("avisoSessao").textContent = "Perfil não autorizado para esta tela.";
+      return;
+    }
+    usuarioAtual = { uid: user.uid, email: user.email, nome: d.nome, placa: d.placa };
+    dadosApp = d.dadosApp || { viagemAtiva: null };
+    dadosCompletos = d.dadosCompletos || { historico: [], totalFretes: 0, totalComissao: 0 };
+    if (d.regras) regrasGerais = d.regras;
+    renderizarPrincipal();
+  } catch (err) {
+    $("avisoSessao").classList.remove("oculto");
+    $("avisoSessao").textContent = "Erro ao validar sessão: " + (err.code || err.message);
+  }
+});
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
 
