@@ -1,14 +1,24 @@
 import { db } from "./firebase-config.js";
 import {
-  collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, Timestamp
+  collection,
+  query,
+  where,
+  onSnapshot,
+  doc,
+  updateDoc,
+  serverTimestamp,
+  Timestamp,
+  deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { ROTAS_PADRAO, ordenarFilaOficial, sugerirRotaPorPosicao } from "./regras-fila.js";
 import { exigirPerfil, configurarBotaoSair } from "./sessao.js";
 
+// Referências dos corpos das 3 tabelas
 const tbodyFila = document.getElementById("tabela-fila-patio");
 const tbodyTransito = document.getElementById("tabela-em-transito");
 const tbodyExecucao = document.getElementById("tabela-em-execucao");
 
+// Formata Timestamp do Firestore ou string de data para dd/mm, hh:mm
 function formatarDataHora(valor, textoVazio = "—") {
   if (!valor) return textoVazio;
   if (valor?.toDate) {
@@ -23,6 +33,7 @@ function formatarDataHora(valor, textoVazio = "—") {
   });
 }
 
+// Traduz códigos de status para texto legível
 function labelStatus(status) {
   const mapa = {
     EM_VIAGEM_SP: "Em viagem (MT → SP)",
@@ -37,11 +48,29 @@ function labelStatus(status) {
   return mapa[status] || status || "—";
 }
 
+// Selo visual para identificar cargas de terceiro
 function badgeTerceiro(viagem) {
   if (viagem.tipoCarga !== "terceiro") return "";
   return ` <span class="badge" style="background:#fef3c7;color:#92400e;">TERCEIRO</span>`;
 }
 
+// Retira a viagem da fila/painel sem apagar o histórico no Firestore
+async function cancelarOuLimparViagem(viagemId, descricao, motivoPadrao) {
+  const ok = confirm(
+    `Remover "${descricao}" do painel?\n\nO registro ficará salvo como CANCELADO no histórico e liberará o motorista.`
+  );
+  if (!ok) return;
+
+  await updateDoc(doc(db, "viagens", viagemId), {
+    status: "CANCELADA",
+    motivoCancelamento: motivoPadrao,
+    chegadaPatioSP: deleteField(),
+    canceladoEm: serverTimestamp(),
+    atualizadoEm: serverTimestamp()
+  });
+}
+
+// Atribui rota e inicia o carregamento no pátio
 async function iniciarCarregamento(viagemId, chaveRota, outraBaseTexto = "") {
   let tipoRota = "";
   let cidadesDestino = [];
@@ -75,6 +104,7 @@ async function iniciarCarregamento(viagemId, chaveRota, outraBaseTexto = "") {
   });
 }
 
+// Marca o carregamento como finalizado
 async function finalizarCarga(viagemId) {
   await updateDoc(doc(db, "viagens", viagemId), {
     status: "CARGA_FINALIZADA",
@@ -83,6 +113,7 @@ async function finalizarCarga(viagemId) {
   });
 }
 
+// Salva previsão de chegada (ETA) para uma base específica
 async function salvarEtaParada(viagemId, cidade, dataHoraLocal, entregueAtual = false) {
   if (!cidade || !dataHoraLocal) return;
   const etaTimestamp = Timestamp.fromDate(new Date(dataHoraLocal));
@@ -94,6 +125,7 @@ async function salvarEtaParada(viagemId, cidade, dataHoraLocal, entregueAtual = 
   });
 }
 
+// Renderiza Seção 1: Fila Oficial do Pátio
 function renderizarFilaPatio(viagens) {
   if (viagens.length === 0) {
     tbodyFila.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum caminhão aguardando no pátio.</td></tr>`;
@@ -103,10 +135,12 @@ function renderizarFilaPatio(viagens) {
   tbodyFila.innerHTML = "";
   viagens.forEach((v, idx) => {
     const sugerida = sugerirRotaPorPosicao(idx);
+    const desc = `${v.placa || "Sem placa"} — ${v.motoristaNome || "Motorista"}`;
     const tr = document.createElement("tr");
+
     tr.innerHTML = `
       <td><strong>${idx + 1}º</strong></td>
-      <td>${v.placa || "Sem placa"} — ${v.motoristaNome || "Motorista"}${badgeTerceiro(v)}</td>
+      <td>${desc}${badgeTerceiro(v)}</td>
       <td>${formatarDataHora(v.chegadaPatioSP)}</td>
       <td>
         <select id="rota-${v.id}">
@@ -122,7 +156,19 @@ function renderizarFilaPatio(viagens) {
           style="display:none; margin-top:6px; width:100%;"
         />
       </td>
-      <td><button type="button" data-acao="carregar" data-id="${v.id}">Iniciar carregamento</button></td>
+      <td>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <button type="button" data-acao="carregar" data-id="${v.id}">Iniciar carregamento</button>
+          <button
+            type="button"
+            data-acao="cancelar"
+            data-id="${v.id}"
+            style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca;"
+          >
+            Limpar / Desistir
+          </button>
+        </div>
+      </td>
     `;
 
     const selectRota = tr.querySelector(`#rota-${v.id}`);
@@ -138,41 +184,65 @@ function renderizarFilaPatio(viagens) {
       }
     });
 
-    tr.querySelector("button").addEventListener("click", () => {
-      const rotaEscolhida = selectRota.value;
-      const textoOutraBase = inputOutraBase.value;
-      iniciarCarregamento(v.id, rotaEscolhida, textoOutraBase);
+    tr.querySelector('[data-acao="carregar"]').addEventListener("click", () => {
+      iniciarCarregamento(v.id, selectRota.value, inputOutraBase.value);
+    });
+
+    tr.querySelector('[data-acao="cancelar"]').addEventListener("click", () => {
+      cancelarOuLimparViagem(v.id, desc, "Desistiu de carregar no pátio");
     });
 
     tbodyFila.appendChild(tr);
   });
 }
 
+// Renderiza Seção 2: Em Trânsito / Descarga / Cargas de Terceiro
 function renderizarEmTransito(viagens) {
   if (viagens.length === 0) {
-    tbodyTransito.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum registro em trânsito no momento.</td></tr>`;
+    tbodyTransito.innerHTML = `<tr><td colspan="6" class="vazio">Nenhum registro em trânsito no momento.</td></tr>`;
     return;
   }
 
-  tbodyTransito.innerHTML = viagens.map((v) => {
+  tbodyTransito.innerHTML = "";
+  viagens.forEach((v) => {
+    const desc = `${v.placa || "Sem placa"} — ${v.motoristaNome || "Motorista"}`;
     const produto = v.produto ? `${v.produto} • ` : "";
     const destino = v.destinoDescargaSP || v.terminalDescarga || "—";
     const previsaoTexto = v.previsaoLivreSP
       ? `<strong style="color:#0f4c81; white-space:nowrap;">${formatarDataHora(v.previsaoLivreSP)}</strong>`
       : `<span style="color:#6b7280; font-size:0.85em;">Não informada</span>`;
 
-    return `
-      <tr>
-        <td>${v.placa || "Sem placa"} — ${v.motoristaNome || "Motorista"}${badgeTerceiro(v)}</td>
-        <td><span class="badge">${labelStatus(v.status)}</span></td>
-        <td>${previsaoTexto}</td>
-        <td>${produto}${destino}</td>
-        <td>${v.observacao || "—"}</td>
-      </tr>
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${desc}${badgeTerceiro(v)}</td>
+      <td><span class="badge">${labelStatus(v.status)}</span></td>
+      <td>${previsaoTexto}</td>
+      <td>${produto}${destino}</td>
+      <td>${v.observacao || "—"}</td>
+      <td>
+        <button
+          type="button"
+          data-acao="cancelar-transito"
+          data-id="${v.id}"
+          style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca; font-size:0.85em; padding:6px 10px;"
+        >
+          Limpar
+        </button>
+      </td>
     `;
-  }).join("");
+
+    tr.querySelector('[data-acao="cancelar-transito"]').addEventListener("click", () => {
+      const motivo = v.tipoCarga === "terceiro"
+        ? "Carga de terceiro lançada por engano ou cancelada"
+        : "Viagem removida/cancelada no painel";
+      cancelarOuLimparViagem(v.id, desc, motivo);
+    });
+
+    tbodyTransito.appendChild(tr);
+  });
 }
 
+// Renderiza Seção 3: Em Carregamento / Retorno para o MT
 function renderizarEmExecucao(viagens) {
   if (viagens.length === 0) {
     tbodyExecucao.innerHTML = `<tr><td colspan="5" class="vazio">Nenhuma carga em andamento.</td></tr>`;
@@ -234,6 +304,7 @@ function renderizarEmExecucao(viagens) {
   });
 }
 
+// Escuta em tempo real apenas viagens ativas (exclui CONCLUIDA e CANCELADA)
 function iniciarEscutaPainel() {
   const q = query(
     collection(db, "viagens"),
@@ -252,8 +323,10 @@ function iniciarEscutaPainel() {
   onSnapshot(q, (snapshot) => {
     const todas = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
 
+    // Fila do pátio ordenada por chegada
     const noPatio = ordenarFilaOficial(todas.filter((v) => v.status === "NO_PATIO_ST"));
 
+    // Em trânsito / descarga / terceiro ordenado pela previsão mais próxima
     const emTransito = todas
       .filter((v) => [
         "EM_VIAGEM_SP",
@@ -267,6 +340,7 @@ function iniciarEscutaPainel() {
         return tA - tB;
       });
 
+    // Em carregamento / retorno para o MT
     const emExecucao = todas.filter((v) => [
       "CARREGANDO",
       "CARGA_FINALIZADA",
