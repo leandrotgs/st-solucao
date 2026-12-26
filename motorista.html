@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TGS Viagem — Motorista | ST Solução Transportes</title>
+  <title>Motorista | ST Solução Transportes</title>
 
-  <!-- CSS externo do TGS Viagem integrado -->
-  <link rel="stylesheet" href="./css/motorista-tgs.css?v=3" />
+  <!-- CSS externo do painel do motorista (cache-busted) -->
+  <link rel="stylesheet" href="./css/motorista-tgs.css?v=5" />
 
   <!-- Configurações PWA -->
   <link rel="manifest" href="./manifest.json" />
@@ -161,15 +161,8 @@
       <button type="button" class="btn-padrao btn-regras" id="btnRegras">⚙️ Regras Comissão</button>
     </div>
 
-    <!-- Backup e Restauração JSON -->
-    <div class="btn-row">
-      <button type="button" class="btn-padrao btn-backup" id="btnFazerBackup">💾 Fazer Backup</button>
-      <button type="button" class="btn-padrao btn-restaurar" id="btnRestaurarBackup">📂 Restaurar Backup</button>
-    </div>
-    <input type="file" id="inputArquivoBackup" accept=".json,application/json" class="oculto" />
-
     <button type="button" class="btn-padrao btn-sair-conta" id="btnSairConta">🚪 Sair da Conta</button>
-    <div class="footer-sistema">TGS Viagem integrado ao ST Solução Transportes</div>
+    <div class="footer-sistema">ST Solução Transportes — Aplicativo do Motorista</div>
   </div>
 
   <!-- TELA INICIAR / EDITAR FRETE -->
@@ -300,7 +293,6 @@
 
     const $ = (id) => document.getElementById(id);
 
-    // Converte números no formato BR (ex.: "33,980" ou "1.500,00") para float
     function parseNumeroBR(val) {
       if (typeof val === "number") return isNaN(val) ? 0 : val;
       let str = String(val || "").trim().replace(/\s+/g, "");
@@ -366,54 +358,6 @@
       return { pct: regrasGerais.comissaoBaixa, cls: "red", msg: `${media.toFixed(2).replace(".", ",")} km/L — Baixa` };
     }
 
-    // Normaliza backups exportados pelo TGS Viagem (estrutura embrulhada em `usuario` e strings JSON)
-    function normalizarBackupTGS(bruto) {
-      const parseSeNecessario = (campo, padrao) => {
-        if (!campo) return padrao;
-        if (typeof campo === "object") return campo;
-        try { return JSON.parse(campo); } catch { return padrao; }
-      };
-
-      const u = parseSeNecessario(bruto.usuario, bruto);
-      const dadosAppRaw = parseSeNecessario(
-        u.dadosApp || bruto.controleViagem,
-        { viagemAtiva: null }
-      );
-      const dadosCompletosRaw = parseSeNecessario(
-        u.dadosCompletos || bruto.dadosCompletos,
-        { historico: [], totalFretes: 0, totalComissao: 0 }
-      );
-      const regrasRaw = parseSeNecessario(
-        u.regras || bruto.regrasComissao,
-        regrasGerais
-      );
-
-      const viagemAtivaRaw = dadosAppRaw.viagemAtiva || null;
-      const viagemAtiva = viagemAtivaRaw
-        ? {
-            fretesExtras1: [],
-            freteDoisAtivo: false,
-            fretesExtras2: [],
-            abastecimentos: [],
-            despesas: [],
-            ...viagemAtivaRaw
-          }
-        : null;
-
-      return {
-        nome: u.nome || "",
-        placa: u.placa || "",
-        dadosApp: { viagemAtiva },
-        dadosCompletos: {
-          historico: Array.isArray(dadosCompletosRaw.historico) ? dadosCompletosRaw.historico : [],
-          totalFretes: Number(dadosCompletosRaw.totalFretes || 0),
-          totalComissao: Number(dadosCompletosRaw.totalComissao || 0)
-        },
-        regras: { ...regrasGerais, ...regrasRaw }
-      };
-    }
-
-    // Persiste os dados pessoais do motorista no documento do usuário (st-solucao)
     async function salvarDadosUsuario() {
       if (!usuarioAtual) return;
       await setDoc(doc(db, "usuarios", usuarioAtual.uid), {
@@ -491,7 +435,6 @@
 
       $("andamentoValorFinal").textContent = formatarMoeda(totalFrete);
 
-      // Liga botões de excluir frete extra
       document.querySelectorAll("[data-del-ex]").forEach((b) => {
         b.addEventListener("click", async () => {
           const [num, idx] = b.dataset.delEx.split("-").map(Number);
@@ -503,7 +446,6 @@
         });
       });
 
-      // Abastecimentos e comissão
       const abasts = v.abastecimentos || [];
       $("areaAbastAndamento").classList.toggle("oculto", abasts.length === 0);
       $("listaAbastAndamento").innerHTML = abasts.map((a, i) =>
@@ -522,7 +464,6 @@
       $("comissaoValor").textContent = formatarMoeda(totalFrete * com.pct / 100);
       $("comissaoMsg").textContent = `${com.msg} (${com.pct}%)`;
 
-      // Despesas
       const desp = v.despesas || [];
       $("areaDespesasAndamento").classList.toggle("oculto", desp.length === 0);
       $("listaDespesasAndamento").innerHTML = desp.map((d) =>
@@ -556,7 +497,7 @@
       });
     });
 
-    // Abre formulário para iniciar Frete Um
+    // Iniciar viagem (Frete Um)
     $("btnIniciarViagem").addEventListener("click", () => {
       $("modoEditar").value = "0";
       $("alvoFreteEdit").value = "1";
@@ -565,7 +506,7 @@
       $("blocoOrigemFrete2").classList.add("oculto");
       $("viagemData").valueAsDate = new Date();
       $("viagemProduto").value = "";
-      $("viagemOrigem").value = "Sinop - MT";
+      $("viagemOrigem").value = "";
       $("viagemDestino").value = "";
       $("viagemPrevisaoSP").value = "";
       $("viagemPeso").value = "";
@@ -574,7 +515,7 @@
       mostrarTela("telaIniciarViagem");
     });
 
-    // Abre formulário para editar Frete Um
+    // Editar Frete Um
     function abrirFormEditarFrete1() {
       const v = dadosApp.viagemAtiva;
       if (!v) return;
@@ -597,7 +538,7 @@
     $("btnEditarViagem").addEventListener("click", abrirFormEditarFrete1);
     $("btnEditarFrete1").addEventListener("click", abrirFormEditarFrete1);
 
-    // Abre formulário para adicionar/editar Frete Dois
+    // Adicionar / editar Frete Dois
     function abrirFormFrete2(editando) {
       const v = dadosApp.viagemAtiva;
       if (!v) return;
@@ -714,7 +655,7 @@
     $("btnAddExtra1").addEventListener("click", () => {
       $("qualFreteExtra").value = "1";
       $("tituloTelaFreteExtra").textContent = "➕ Frete Extra / Retorno (Frete Um)";
-      $("obsFreteExtra").value = "RETORNO SP/SINOP";
+      $("obsFreteExtra").value = "";
       $("valorFreteExtra").value = "";
       mostrarTela("telaFreteExtra");
     });
@@ -745,7 +686,7 @@
       renderizarPrincipal();
     });
 
-    // Excluir / desistir da viagem
+    // Excluir / desistir
     $("btnExcluirViagem").addEventListener("click", async () => {
       if (!dadosApp.viagemAtiva) return;
       if (!confirm("Remover esta viagem e cancelar no Painel de Carregamento SP?")) return;
@@ -866,75 +807,6 @@
       await salvarDadosUsuario();
       toast("✅ Regras salvas!");
       renderizarPrincipal();
-    });
-
-    // Exporta um arquivo .json com os dados atuais do motorista no Firestore
-    $("btnFazerBackup").addEventListener("click", () => {
-      if (!usuarioAtual) return;
-      const payload = {
-        versao: "1.0",
-        origemProjeto: "st-solucao",
-        dataExportacao: new Date().toISOString(),
-        usuario: {
-          uid: usuarioAtual.uid,
-          email: usuarioAtual.email,
-          nome: usuarioAtual.nome || "",
-          placa: usuarioAtual.placa || "",
-          dadosApp,
-          dadosCompletos,
-          regras: regrasGerais
-        }
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `backup-tgs-${(usuarioAtual.placa || "motorista").replace(/\s+/g, "-")}-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      toast("💾 Backup JSON baixado!");
-    });
-
-    // Abre o seletor de arquivo para restaurar backup (.json)
-    $("btnRestaurarBackup").addEventListener("click", () => {
-      $("inputArquivoBackup").value = "";
-      $("inputArquivoBackup").click();
-    });
-
-    $("inputArquivoBackup").addEventListener("change", async (event) => {
-      const arquivo = event.target.files && event.target.files[0];
-      if (!arquivo || !usuarioAtual) return;
-
-      try {
-        const texto = await arquivo.text();
-        const bruto = JSON.parse(texto);
-        const restaurado = normalizarBackupTGS(bruto);
-
-        if (!confirm("Substituir os dados atuais desta conta pelos dados do arquivo de backup?")) return;
-
-        if (restaurado.nome) usuarioAtual.nome = restaurado.nome;
-        if (restaurado.placa) usuarioAtual.placa = restaurado.placa;
-
-        dadosApp = restaurado.dadosApp;
-        dadosCompletos = restaurado.dadosCompletos;
-        regrasGerais = restaurado.regras;
-
-        await setDoc(doc(db, "usuarios", usuarioAtual.uid), {
-          ...(restaurado.nome ? { nome: restaurado.nome } : {}),
-          ...(restaurado.placa ? { placa: restaurado.placa } : {}),
-          dadosApp,
-          dadosCompletos,
-          regras: regrasGerais,
-          atualizadoEm: new Date().toISOString()
-        }, { merge: true });
-
-        toast("📂 Backup restaurado e salvo no Firestore!");
-        renderizarPrincipal();
-      } catch (err) {
-        alert("Arquivo de backup inválido ou erro ao salvar: " + (err.message || "erro ao ler JSON"));
-      }
     });
 
     // Navegação, tema e logout
