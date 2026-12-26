@@ -1,39 +1,52 @@
-<!DOCTYPE html> <!-- Declara HTML5 -->
-<html lang="pt-BR"> <!-- Idioma pt-BR -->
-<head> <!-- Cabeçalho -->
-  <meta charset="UTF-8" /> <!-- UTF-8 -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Responsividade -->
-  <title>Acompanhamento das Bases — ST Solução Transportes</title> <!-- Título -->
-  <link rel="stylesheet" href="./css/estilos.css" /> <!-- CSS compartilhado -->
-</head> <!-- Fim head -->
-<body> <!-- Corpo -->
+<!DOCTYPE html> <!-- Declara o documento como HTML5 -->
+<html lang="pt-BR"> <!-- Define o idioma da página como português do Brasil -->
+<head> <!-- Cabeçalho com metadados, estilos e configuração PWA -->
+  <meta charset="UTF-8" /> <!-- Garante acentuação correta em UTF-8 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Ajusta a escala para telas mobile -->
+  <title>Acompanhamento das Bases — ST Solução Transportes</title> <!-- Título exibido na aba/janela do app -->
+  <link rel="stylesheet" href="./css/estilos.css" /> <!-- Carrega o CSS compartilhado do projeto -->
+  <link rel="manifest" href="./manifest.json" /> <!-- Vincula o manifesto PWA para instalação no celular -->
+  <meta name="theme-color" content="#0f4c81" /> <!-- Define a cor da barra do sistema no Android -->
+  <meta name="apple-mobile-web-app-capable" content="yes" /> <!-- Permite abrir em tela cheia no iPhone/iPad -->
+  <meta name="apple-mobile-web-app-title" content="ST Solução" /> <!-- Nome curto exibido no iOS -->
+  <link rel="apple-touch-icon" href="./css/icon-192.png" /> <!-- Ícone usado na tela inicial do iOS -->
+</head> <!-- Fim do cabeçalho -->
+<body> <!-- Corpo principal da tela das bases -->
 
-  <header> <!-- Cabeçalho da base -->
-    <div> <!-- Títulos -->
-      <h1 id="titulo-base">Base — Carregando...</h1> <!-- Cidade ativa -->
-      <small>ST Solução Transportes • Acompanhamento sem ligar para o motorista</small> <!-- Subtítulo -->
-    </div> <!-- Fim títulos -->
-    <div class="topo-acoes"> <!-- Controles -->
-      <label for="select-base">Cidade:</label> <!-- Rótulo -->
-      <select id="select-base"> <!-- Bases do MT -->
-        <option value="Sinop">Sinop</option> <!-- Sinop -->
-        <option value="Rondonópolis">Rondonópolis</option> <!-- Rondonópolis -->
-        <option value="Cuiabá">Cuiabá</option> <!-- Cuiabá -->
-        <option value="Nova Mutum">Nova Mutum</option> <!-- Nova Mutum -->
-        <option value="Lucas do Rio Verde">Lucas do Rio Verde</option> <!-- Lucas do Rio Verde -->
-        <option value="Sorriso">Sorriso</option> <!-- Sorriso -->
-      </select> <!-- Fim select -->
-      <button id="btn-sair" type="button" class="btn-sair">Sair</button> <!-- Logout -->
-    </div> <!-- Fim topo-acoes -->
-  </header> <!-- Fim header -->
+  <header> <!-- Cabeçalho superior com cidade ativa e seletor de base -->
+    <div> <!-- Bloco de títulos da página -->
+      <h1 id="titulo-base">Base — Carregando...</h1> <!-- Exibe o nome da cidade/base selecionada -->
+      <small>ST Solução Transportes • Acompanhamento sem ligar para o motorista</small> <!-- Descrição do objetivo da tela -->
+    </div> <!-- Fim do bloco de títulos -->
+    <div class="topo-acoes"> <!-- Área de controles e navegação da base -->
+      <label for="select-base">Cidade:</label> <!-- Rótulo acessível do seletor de base -->
+      <select id="select-base"> <!-- Seletor das bases regionais do MT -->
+        <option value="Sinop">Sinop</option> <!-- Base de Sinop -->
+        <option value="Rondonópolis">Rondonópolis</option> <!-- Base de Rondonópolis -->
+        <option value="Cuiabá">Cuiabá</option> <!-- Base de Cuiabá -->
+        <option value="Nova Mutum">Nova Mutum</option> <!-- Base de Nova Mutum -->
+        <option value="Lucas do Rio Verde">Lucas do Rio Verde</option> <!-- Base de Lucas do Rio Verde -->
+        <option value="Sorriso">Sorriso</option> <!-- Base de Sorriso -->
+      </select> <!-- Fim do seletor de cidades -->
+      <button id="btn-sair" type="button" class="btn-sair">Sair</button> <!-- Botão de logout (configurado em base.js) -->
+    </div> <!-- Fim da área de ações -->
+  </header> <!-- Fim do cabeçalho -->
 
-  <div id="aviso-base" class="msg-feedback msg-neutro" style="display: none; padding: 12px;"></div>
+  <div id="aviso-base" class="msg-feedback msg-neutro" style="display: none; padding: 12px;"></div> <!-- Faixa de avisos/status da base -->
 
-  <main id="lista-viagens" class="grid"> <!-- Grade dos cartões -->
-    <div class="vazio">Carregando viagens da base...</div> <!-- Estado inicial -->
-  </main> <!-- Fim main -->
+  <main id="lista-viagens" class="grid"> <!-- Grade responsiva dos cartões de viagens -->
+    <div class="vazio">Carregando viagens da base...</div> <!-- Mensagem inicial enquanto o Firestore carrega -->
+  </main> <!-- Fim da grade principal -->
 
-  <script type="module" src="./js/base.js"></script> <!-- Script único da base -->
+  <script type="module" src="./js/base.js"></script> <!-- Carrega a lógica principal da tela das bases -->
 
-</body> <!-- Fim body -->
-</html> <!-- Fim HTML -->
+  <script> // Registra o Service Worker do PWA após carregar a página
+    if ("serviceWorker" in navigator) { // Confirma suporte a Service Worker no navegador
+      window.addEventListener("load", () => { // Aguarda o carregamento completo da página
+        navigator.serviceWorker.register("./sw.js").catch(() => {}); // Registra sw.js na raiz do Pages
+      }); // Fim do listener load
+    } // Fim do if serviceWorker
+  </script> <!-- Fim do registro PWA -->
+
+</body> <!-- Fim do corpo -->
+</html> <!-- Fim do documento HTML -->
