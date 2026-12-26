@@ -42,22 +42,44 @@ function badgeTerceiro(viagem) { // Selo visual para cargas de terceiro
   return ` <span class="badge" style="background:#fef3c7;color:#92400e;">TERCEIRO</span>`;
 }
 
-async function iniciarCarregamento(viagemId, chaveRota) { // Atribui rota e inicia carga
-  const rota = ROTAS_PADRAO[chaveRota];
-  if (!rota) return;
+async function iniciarCarregamento(viagemId, chaveRota, outraBaseTexto = "") { // Atribui rota e inicia carga
+  let tipoRota = "";
+  let cidadesDestino = [];
+
+  if (chaveRota === "OUTRA_BASE") {
+    const cidades = String(outraBaseTexto || "")
+      .split(",")
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+    if (cidades.length === 0) {
+      alert("Digite o nome da base de destino antes de iniciar o carregamento.");
+      return;
+    }
+
+    tipoRota = "OUTRAS_BASES";
+    cidadesDestino = cidades;
+  } else {
+    const rota = ROTAS_PADRAO[chaveRota];
+    if (!rota) return;
+    tipoRota = rota.tipoRota;
+    cidadesDestino = rota.cidadesDestino;
+  }
 
   await updateDoc(doc(db, "viagens", viagemId), {
-    tipoRota: rota.tipoRota,
-    cidadesDestino: rota.cidadesDestino,
+    tipoRota,
+    cidadesDestino,
     status: "CARREGANDO",
-    rotaAtribuidaEm: serverTimestamp()
+    rotaAtribuidaEm: serverTimestamp(),
+    atualizadoEm: serverTimestamp()
   });
 }
 
 async function finalizarCarga(viagemId) { // Conclui carregamento no pátio
   await updateDoc(doc(db, "viagens", viagemId), {
     status: "CARGA_FINALIZADA",
-    cargaFinalizadaEm: serverTimestamp()
+    cargaFinalizadaEm: serverTimestamp(),
+    atualizadoEm: serverTimestamp()
   });
 }
 
@@ -91,14 +113,35 @@ function renderizarFilaPatio(viagens) { // Renderiza tabela 1
           <option value="DIRETO_SINOP" ${sugerida.label === ROTAS_PADRAO.DIRETO_SINOP.label ? "selected" : ""}>Direto — Sinop</option>
           <option value="PRACAS_SUL_CENTRO" ${sugerida.label === ROTAS_PADRAO.PRACAS_SUL_CENTRO.label ? "selected" : ""}>Rondonópolis / Cuiabá / Nova Mutum</option>
           <option value="PRACAS_NORTE" ${sugerida.label === ROTAS_PADRAO.PRACAS_NORTE.label ? "selected" : ""}>Lucas do Rio Verde / Sorriso / Sinop</option>
+          <option value="OUTRA_BASE">Outra base (digitar cidade)</option>
         </select>
+        <input
+          type="text"
+          id="outra-base-${v.id}"
+          placeholder="Ex: Alta Floresta, Sorriso"
+          style="display:none; margin-top:6px; width:100%;"
+        />
       </td>
       <td><button type="button" data-acao="carregar" data-id="${v.id}">Iniciar carregamento</button></td>
     `;
 
+    const selectRota = tr.querySelector(`#rota-${v.id}`);
+    const inputOutraBase = tr.querySelector(`#outra-base-${v.id}`);
+
+    selectRota.addEventListener("change", () => {
+      if (selectRota.value === "OUTRA_BASE") {
+        inputOutraBase.style.display = "block";
+        inputOutraBase.focus();
+      } else {
+        inputOutraBase.style.display = "none";
+        inputOutraBase.value = "";
+      }
+    });
+
     tr.querySelector("button").addEventListener("click", () => {
-      const rotaEscolhida = document.getElementById(`rota-${v.id}`).value;
-      iniciarCarregamento(v.id, rotaEscolhida);
+      const rotaEscolhida = selectRota.value;
+      const textoOutraBase = inputOutraBase.value;
+      iniciarCarregamento(v.id, rotaEscolhida, textoOutraBase);
     });
 
     tbodyFila.appendChild(tr);
@@ -240,3 +283,4 @@ function iniciarEscutaPainel() { // Escuta em tempo real na coleção /viagens
 
 configurarBotaoSair("btn-sair"); // Configura logout
 exigirPerfil(["carregamento"], () => iniciarEscutaPainel()); // Valida perfil antes de ouvir
+
