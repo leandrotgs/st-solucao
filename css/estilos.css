@@ -297,3 +297,17 @@ table {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
+/* Ajuste responsivo para celular */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  margin: 0;
+}
+
+table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
