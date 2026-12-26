@@ -1,16 +1,16 @@
-import { db } from "./firebase-config.js"; // Mesmo diretório /js/
+import { db } from "./firebase-config.js";
 import {
   collection, query, where, onSnapshot, doc, updateDoc, serverTimestamp, Timestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { ROTAS_PADRAO, ordenarFilaOficial, sugerirRotaPorPosicao } from "./regras-fila.js";
 import { exigirPerfil, configurarBotaoSair } from "./sessao.js";
 
-const tbodyFila = document.getElementById("tabela-fila-patio"); // Corpo tabela 1
-const tbodyTransito = document.getElementById("tabela-em-transito"); // Corpo tabela 2
-const tbodyExecucao = document.getElementById("tabela-em-execucao"); // Corpo tabela 3
+const tbodyFila = document.getElementById("tabela-fila-patio");
+const tbodyTransito = document.getElementById("tabela-em-transito");
+const tbodyExecucao = document.getElementById("tabela-em-execucao");
 
-function formatarDataHora(valor) { // Formata Timestamp do Firestore ou string de data
-  if (!valor) return "—";
+function formatarDataHora(valor, textoVazio = "—") {
+  if (!valor) return textoVazio;
   if (valor?.toDate) {
     return valor.toDate().toLocaleString("pt-BR", {
       day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"
@@ -23,7 +23,7 @@ function formatarDataHora(valor) { // Formata Timestamp do Firestore ou string d
   });
 }
 
-function labelStatus(status) { // Traduz status internos para exibição
+function labelStatus(status) {
   const mapa = {
     EM_VIAGEM_SP: "Em viagem (MT → SP)",
     DESCARREGANDO_SP: "Descarregando em SP",
@@ -37,12 +37,12 @@ function labelStatus(status) { // Traduz status internos para exibição
   return mapa[status] || status || "—";
 }
 
-function badgeTerceiro(viagem) { // Selo visual para cargas de terceiro
+function badgeTerceiro(viagem) {
   if (viagem.tipoCarga !== "terceiro") return "";
   return ` <span class="badge" style="background:#fef3c7;color:#92400e;">TERCEIRO</span>`;
 }
 
-async function iniciarCarregamento(viagemId, chaveRota, outraBaseTexto = "") { // Atribui rota e inicia carga
+async function iniciarCarregamento(viagemId, chaveRota, outraBaseTexto = "") {
   let tipoRota = "";
   let cidadesDestino = [];
 
@@ -75,7 +75,7 @@ async function iniciarCarregamento(viagemId, chaveRota, outraBaseTexto = "") { /
   });
 }
 
-async function finalizarCarga(viagemId) { // Conclui carregamento no pátio
+async function finalizarCarga(viagemId) {
   await updateDoc(doc(db, "viagens", viagemId), {
     status: "CARGA_FINALIZADA",
     cargaFinalizadaEm: serverTimestamp(),
@@ -83,7 +83,7 @@ async function finalizarCarga(viagemId) { // Conclui carregamento no pátio
   });
 }
 
-async function salvarEtaParada(viagemId, cidade, dataHoraLocal, entregueAtual = false) { // Salva ETA por base
+async function salvarEtaParada(viagemId, cidade, dataHoraLocal, entregueAtual = false) {
   if (!cidade || !dataHoraLocal) return;
   const etaTimestamp = Timestamp.fromDate(new Date(dataHoraLocal));
 
@@ -94,7 +94,7 @@ async function salvarEtaParada(viagemId, cidade, dataHoraLocal, entregueAtual = 
   });
 }
 
-function renderizarFilaPatio(viagens) { // Renderiza tabela 1
+function renderizarFilaPatio(viagens) {
   if (viagens.length === 0) {
     tbodyFila.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum caminhão aguardando no pátio.</td></tr>`;
     return;
@@ -148,7 +148,7 @@ function renderizarFilaPatio(viagens) { // Renderiza tabela 1
   });
 }
 
-function renderizarEmTransito(viagens) { // Renderiza tabela 2 (inclui cargas de terceiro)
+function renderizarEmTransito(viagens) {
   if (viagens.length === 0) {
     tbodyTransito.innerHTML = `<tr><td colspan="5" class="vazio">Nenhum registro em trânsito no momento.</td></tr>`;
     return;
@@ -157,19 +157,23 @@ function renderizarEmTransito(viagens) { // Renderiza tabela 2 (inclui cargas de
   tbodyTransito.innerHTML = viagens.map((v) => {
     const produto = v.produto ? `${v.produto} • ` : "";
     const destino = v.destinoDescargaSP || v.terminalDescarga || "—";
+    const previsaoTexto = v.previsaoLivreSP
+      ? `<strong style="color:#0f4c81; white-space:nowrap;">${formatarDataHora(v.previsaoLivreSP)}</strong>`
+      : `<span style="color:#6b7280; font-size:0.85em;">Não informada</span>`;
+
     return `
       <tr>
         <td>${v.placa || "Sem placa"} — ${v.motoristaNome || "Motorista"}${badgeTerceiro(v)}</td>
         <td><span class="badge">${labelStatus(v.status)}</span></td>
+        <td>${previsaoTexto}</td>
         <td>${produto}${destino}</td>
-        <td>${formatarDataHora(v.previsaoLivreSP)}</td>
         <td>${v.observacao || "—"}</td>
       </tr>
     `;
   }).join("");
 }
 
-function renderizarEmExecucao(viagens) { // Renderiza tabela 3
+function renderizarEmExecucao(viagens) {
   if (viagens.length === 0) {
     tbodyExecucao.innerHTML = `<tr><td colspan="5" class="vazio">Nenhuma carga em andamento.</td></tr>`;
     return;
@@ -230,7 +234,7 @@ function renderizarEmExecucao(viagens) { // Renderiza tabela 3
   });
 }
 
-function iniciarEscutaPainel() { // Escuta em tempo real na coleção /viagens
+function iniciarEscutaPainel() {
   const q = query(
     collection(db, "viagens"),
     where("status", "in", [
@@ -281,5 +285,5 @@ function iniciarEscutaPainel() { // Escuta em tempo real na coleção /viagens
   });
 }
 
-configurarBotaoSair("btn-sair"); // Configura logout
-exigirPerfil(["carregamento"], () => iniciarEscutaPainel()); // Valida perfil antes de ouvir
+configurarBotaoSair("btn-sair");
+exigirPerfil(["carregamento"], () => iniciarEscutaPainel());
