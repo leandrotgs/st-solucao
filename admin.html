@@ -1,201 +1,261 @@
-<!DOCTYPE html> <!-- Declara o documento como HTML5 -->
-<html lang="pt-BR"> <!-- Define o idioma da página como português do Brasil -->
-<head> <!-- Cabeçalho com metadados, estilos e configuração PWA -->
-  <meta charset="UTF-8" /> <!-- Garante acentuação correta em UTF-8 -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- Ajusta a escala para telas mobile -->
-  <title>Admin — Cadastro de Usuários | ST Solução</title> <!-- Título exibido na aba/janela do app -->
-  <link rel="manifest" href="./manifest.json" /> <!-- Vincula o manifesto PWA para instalação no celular -->
-  <meta name="theme-color" content="#0f4c81" /> <!-- Define a cor da barra do sistema no Android -->
-  <meta name="apple-mobile-web-app-capable" content="yes" /> <!-- Permite abrir em tela cheia no iPhone/iPad -->
-  <meta name="apple-mobile-web-app-title" content="ST Solução" /> <!-- Nome curto exibido no iOS -->
-  <link rel="apple-touch-icon" href="./css/icon-192.png" /> <!-- Ícone usado na tela inicial do iOS -->
-  <style> /* Estilos internos específicos da tela de cadastro admin */
-    * { box-sizing: border-box; font-family: Arial, sans-serif; } /* Calcula borda/padding na largura e define fonte padrão */
-    body { /* Estilo geral do fundo e alinhamento central */
-      margin: 0; /* Remove margens padrão do navegador */
-      padding: 20px; /* Espaçamento interno nas bordas da tela */
-      background: #0f4c81; /* Cor de fundo azul institucional */
-      color: #1f2937; /* Cor padrão do texto */
-      display: flex; /* Ativa Flexbox para centralizar o cartão */
-      justify-content: center; /* Centraliza horizontalmente */
-      align-items: center; /* Centraliza verticalmente */
-      min-height: 100vh; /* Ocupa no mínimo toda a altura da tela */
-    } /* Fim de body */
-    .card { /* Cartão branco do formulário */
-      background: #fff; /* Fundo branco */
-      width: 100%; /* Ocupa toda a largura disponível no mobile */
-      max-width: 420px; /* Limita largura máxima em telas maiores */
-      padding: 24px; /* Espaçamento interno do cartão */
-      border-radius: 12px; /* Cantos arredondados */
-      box-shadow: 0 8px 24px rgba(0,0,0,0.2); /* Sombra suave para destaque */
-    } /* Fim de .card */
-    h1 { /* Título principal do cartão */
-      margin: 0 0 6px; /* Remove margem superior e adiciona espaço abaixo */
-      font-size: 22px; /* Tamanho da fonte do título */
-      color: #0f4c81; /* Cor azul institucional */
-      text-align: center; /* Centraliza o texto */
-    } /* Fim de h1 */
-    p.sub { /* Subtítulo abaixo do título */
-      margin: 0 0 20px; /* Espaçamento inferior antes do formulário */
-      font-size: 13px; /* Fonte menor */
-      color: #6b7280; /* Cor cinza suave */
-      text-align: center; /* Centraliza o texto */
-    } /* Fim de p.sub */
-    label { /* Rótulos dos campos */
-      display: block; /* Cada rótulo em sua própria linha */
-      font-weight: bold; /* Deixa o texto em negrito */
-      font-size: 14px; /* Tamanho da fonte */
-      margin: 12px 0 4px; /* Espaço acima e abaixo */
-    } /* Fim de label */
-    input, select { /* Campos de texto e seletor */
-      width: 100%; /* Largura total do cartão */
-      padding: 10px 12px; /* Espaçamento interno confortável no toque */
-      border: 1px solid #d1d5db; /* Borda cinza clara */
-      border-radius: 8px; /* Cantos arredondados */
-      font-size: 15px; /* Tamanho legível no celular (evita zoom automático) */
-    } /* Fim de input, select */
-    button { /* Botão de envio */
-      width: 100%; /* Ocupa toda a largura do cartão */
-      margin-top: 20px; /* Espaçamento acima do botão */
-      padding: 12px; /* Altura confortável para toque */
-      background: #0f4c81; /* Cor azul institucional */
-      color: #fff; /* Texto branco */
-      border: none; /* Remove borda padrão */
-      border-radius: 8px; /* Cantos arredondados */
-      font-size: 16px; /* Tamanho de destaque */
-      font-weight: bold; /* Texto em negrito */
-      cursor: pointer; /* Cursor de mão ao passar o mouse */
-    } /* Fim de button */
-    button:disabled { opacity: 0.6; cursor: not-allowed; } /* Aparência quando desabilitado durante o envio */
-    #msg { /* Área de mensagens de retorno */
-      margin-top: 14px; /* Espaço acima da mensagem */
-      font-size: 14px; /* Tamanho da fonte */
-      text-align: center; /* Centraliza o aviso */
-      min-height: 20px; /* Evita salto de layout quando vazio */
-    } /* Fim de #msg */
-    .ok { color: #15803d; font-weight: bold; } /* Estilo verde para sucesso */
-    .erro { color: #b91c1c; font-weight: bold; } /* Estilo vermelho para erro */
-    .oculto { display: none; } /* Classe utilitária para esconder elementos */
-  </style> <!-- Fim dos estilos internos -->
-</head> <!-- Fim do cabeçalho -->
-<body> <!-- Corpo principal da página -->
-  <div class="card"> <!-- Contêiner do formulário de cadastro -->
-    <h1>Cadastro de Usuários</h1> <!-- Título do painel admin -->
-    <p class="sub">ST Solução Transportes — Painel Admin</p> <!-- Subtítulo institucional -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Cadastro de Usuários | ST Solução</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ST Solução" />
+  <link rel="apple-touch-icon" href="./css/icon-192.png" />
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0f4c81;
+      color: #1f2937;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .card {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: #0f4c81;
+      text-align: center;
+    }
+    p.sub {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: #6b7280;
+      text-align: center;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      font-size: 14px;
+      margin: 12px 0 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+    }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 12px;
+      background: #0f4c81;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .link-voltar {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      font-size: 13px;
+      color: #0f4c81;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    #msg {
+      margin-top: 14px;
+      font-size: 14px;
+      text-align: center;
+      min-height: 20px;
+      word-break: break-word;
+    }
+    .ok { color: #15803d; font-weight: bold; }
+    .erro { color: #b91c1c; font-weight: bold; }
+    .oculto { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Cadastro de Usuários</h1>
+    <p class="sub">ST Solução Transportes — Painel Admin</p>
 
-    <form id="formCadastro"> <!-- Formulário de criação de novo usuário -->
-      <label for="nome">Nome / Equipe:</label> <!-- Rótulo do nome -->
-      <input type="text" id="nome" placeholder="Ex.: Equipe SP ou João Silva" required /> <!-- Campo de nome -->
+    <form id="formCadastro">
+      <label for="nome">Nome / Equipe:</label>
+      <input type="text" id="nome" placeholder="Ex.: Equipe SP ou João Silva" required />
 
-      <label for="email">E-mail de acesso:</label> <!-- Rótulo do e-mail -->
-      <input type="email" id="email" placeholder="exemplo@email.com" required /> <!-- Campo de e-mail -->
+      <label for="email">E-mail de acesso:</label>
+      <input type="email" id="email" placeholder="exemplo@email.com" required />
 
-      <label for="senha">Senha inicial (mín. 6 caracteres):</label> <!-- Rótulo da senha -->
-      <input type="password" id="senha" minlength="6" placeholder="******" required /> <!-- Campo de senha inicial -->
+      <label for="senha">Senha inicial (mín. 6 caracteres):</label>
+      <input type="password" id="senha" minlength="6" placeholder="******" required />
 
-      <label for="perfil">Perfil:</label> <!-- Rótulo do seletor de perfil -->
-      <select id="perfil" required> <!-- Seletor do nível de acesso -->
-        <option value="">Selecione...</option> <!-- Opção vazia inicial -->
-        <option value="carregamento">Carregamento</option> <!-- Perfil operacional SP -->
-        <option value="motorista">Motorista</option> <!-- Perfil de motorista -->
-        <option value="base">Base</option> <!-- Perfil de base regional -->
-      </select> <!-- Fim do seletor de perfil -->
+      <label for="perfil">Perfil:</label>
+      <select id="perfil" required>
+        <option value="">Selecione...</option>
+        <option value="carregamento">Carregamento</option>
+        <option value="motorista">Motorista</option>
+        <option value="base">Base</option>
+      </select>
 
-      <div id="grupoBase" class="oculto"> <!-- Bloco exibido apenas quando o perfil é "base" -->
-        <label for="baseCidade">Cidade da Base:</label> <!-- Rótulo da cidade da base -->
-        <input type="text" id="baseCidade" placeholder="Ex.: Sinop" /> <!-- Campo para informar a cidade -->
-      </div> <!-- Fim de #grupoBase -->
+      <div id="grupoPlaca" class="oculto">
+        <label for="placa">Placa do Caminhão:</label>
+        <input type="text" id="placa" placeholder="Ex.: ABC1D23" maxlength="10" />
+      </div>
 
-      <button type="submit" id="btnSalvar">Criar Usuário</button> <!-- Botão de submissão -->
-    </form> <!-- Fim do formulário -->
+      <div id="grupoBase" class="oculto">
+        <label for="baseCidade">Cidade da Base:</label>
+        <input type="text" id="baseCidade" placeholder="Ex.: Sinop" />
+      </div>
 
-    <div id="msg"></div> <!-- Elemento onde aparecem mensagens de status, erro ou sucesso -->
-  </div> <!-- Fim de .card -->
+      <button type="submit" id="btnSalvar">Criar Usuário</button>
+    </form>
 
-  <script type="module"> <!-- Módulo ES para criar usuários no Auth e gravar perfil no Firestore -->
-    import "./js/firebase-config.js"; // Inicializa o app principal do Firebase a partir da pasta /js/
-    import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"; // Funções de app Firebase
-    import { getAuth, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"; // Funções de Auth
-    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js"; // Funções de Firestore
+    <div id="msg"></div>
+    <a href="./index.html" class="link-voltar">← Voltar para o login</a>
+  </div>
 
-    // Cria uma instância secundária do Firebase para cadastrar novos usuários sem derrubar a sessão principal
-    const appPrincipal = getApp(); // Obtém a instância principal já configurada
-    const appSecundario = initializeApp(appPrincipal.options, "Secundario"); // Cria app isolado com as mesmas credenciais
-    const authSecundario = getAuth(appSecundario); // Auth vinculado ao app secundário
-    const dbSecundario = getFirestore(appSecundario); // Firestore vinculado ao app secundário
+  <script type="module">
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    const form = document.getElementById("formCadastro"); // Referência ao formulário
-    const perfilSelect = document.getElementById("perfil"); // Referência ao select de perfil
-    const grupoBase = document.getElementById("grupoBase"); // Referência ao bloco de cidade da base
-    const baseCidadeInput = document.getElementById("baseCidade"); // Referência ao input da cidade
-    const btnSalvar = document.getElementById("btnSalvar"); // Referência ao botão Criar Usuário
-    const msg = document.getElementById("msg"); // Referência à div de mensagens
+    const msg = document.getElementById("msg");
+    const btnSalvar = document.getElementById("btnSalvar");
+    const form = document.getElementById("formCadastro");
+    const perfilSelect = document.getElementById("perfil");
+    const grupoPlaca = document.getElementById("grupoPlaca");
+    const placaInput = document.getElementById("placa");
+    const grupoBase = document.getElementById("grupoBase");
+    const baseCidadeInput = document.getElementById("baseCidade");
 
-    perfilSelect.addEventListener("change", () => { // Mostra ou esconde o campo de cidade conforme o perfil
-      if (perfilSelect.value === "base") { // Se o perfil escolhido for Base
-        grupoBase.classList.remove("oculto"); // Exibe o campo Cidade da Base
-        baseCidadeInput.required = true; // Torna o preenchimento obrigatório
-      } else { // Para Carregamento, Motorista ou vazio
-        grupoBase.classList.add("oculto"); // Oculta o campo Cidade da Base
-        baseCidadeInput.required = false; // Remove a obrigatoriedade
-        baseCidadeInput.value = ""; // Limpa o valor digitado anteriormente
-      } // Fim do if/else de perfil
-    }); // Fim do listener change
+    let authSecundario = null;
+    let dbSecundario = null;
 
-    form.addEventListener("submit", async (e) => { // Trata o envio do formulário de cadastro
-      e.preventDefault(); // Impede o recarregamento padrão da página
-      msg.className = ""; // Limpa classes anteriores (ok/erro)
-      msg.textContent = "Criando usuário..."; // Feedback de processamento
-      btnSalvar.disabled = true; // Desabilita o botão para evitar cliques duplos
+    function mostrarErro(texto) {
+      msg.className = "erro";
+      msg.textContent = texto;
+    }
 
-      const nome = document.getElementById("nome").value.trim(); // Lê e limpa espaços do nome
-      const email = document.getElementById("email").value.trim(); // Lê e limpa espaços do e-mail
-      const senha = document.getElementById("senha").value; // Lê a senha informada
-      const perfil = perfilSelect.value; // Lê o perfil selecionado
-      const baseCidade = baseCidadeInput.value.trim(); // Lê e limpa espaços da cidade da base
+    async function inicializarFirebase() {
+      try {
+        await import("./js/firebase-config.js?v=8");
+      } catch (err) {
+        mostrarErro("Falha ao carregar ./js/firebase-config.js: " + (err.message || err));
+        btnSalvar.disabled = true;
+        return false;
+      }
 
-      try { // Inicia o processo de criação no Auth e gravação no Firestore
-        // 1. Cria a conta no Authentication (sessão ativa no appSecundario)
-        const credencial = await createUserWithEmailAndPassword(authSecundario, email, senha); // Cria usuário no Auth
-        const uid = credencial.user.uid; // Obtém o UID gerado pelo Firebase
+      if (!getApps().length) {
+        mostrarErro("Configuração do Firebase não inicializada em ./js/firebase-config.js.");
+        btnSalvar.disabled = true;
+        return false;
+      }
 
-        // 2. Monta o objeto de dados do perfil para salvar em /usuarios/{uid}
-        const dadosUsuario = { nome, perfil, email }; // Campos básicos obrigatórios
-        if (perfil === "base" && baseCidade) { // Se for perfil base com cidade informada
-          dadosUsuario.baseCidade = baseCidade; // Adiciona o campo baseCidade
-        } // Fim do if baseCidade
+      const appPrincipal = getApp();
+      const appSecundario = getApps().some((a) => a.name === "Secundario")
+        ? getApp("Secundario")
+        : initializeApp(appPrincipal.options, "Secundario");
 
-        // 3. Grava o documento usando dbSecundario (autenticado como o próprio usuário recém-criado)
-        await setDoc(doc(dbSecundario, "usuarios", uid), dadosUsuario); // Salva o perfil no Firestore
+      authSecundario = getAuth(appSecundario);
+      dbSecundario = getFirestore(appSecundario);
+      return true;
+    }
 
-        // 4. Encerra apenas a sessão temporária do app secundário
-        await signOut(authSecundario); // Faz logout da instância secundária
+    const firebasePronto = await inicializarFirebase();
 
-        msg.className = "ok"; // Aplica estilo verde de sucesso
-        msg.textContent = `Usuário "${nome}" (${perfil}) criado com sucesso!`; // Exibe confirmação
-        form.reset(); // Limpa todos os campos do formulário
-        grupoBase.classList.add("oculto"); // Volta a esconder o campo Cidade da Base
-      } catch (err) { // Trata erros do Auth ou do Firestore
-        msg.className = "erro"; // Aplica estilo vermelho de erro
-        if (err.code === "auth/email-already-in-use") { // E-mail duplicado
-          msg.textContent = "Este e-mail já está cadastrado."; // Mensagem amigável
-        } else if (err.code === "permission-denied") { // Bloqueio pelas regras do Firestore
-          msg.textContent = "Sem permissão no Firestore para gravar em usuarios."; // Mensagem amigável
-        } else { // Qualquer outro erro
-          msg.textContent = "Erro: " + err.message; // Exibe descrição técnica
-        } // Fim do if/else de erros
-      } finally { // Executa sempre ao finalizar (sucesso ou erro)
-        btnSalvar.disabled = false; // Reabilita o botão Criar Usuário
-      } // Fim do finally
-    }); // Fim do listener submit
-  </script> <!-- Fim do módulo Firebase -->
+    perfilSelect.addEventListener("change", () => {
+      const perfil = perfilSelect.value;
 
-  <script> // Registra o Service Worker do PWA após carregar a página
-    if ("serviceWorker" in navigator) { // Confirma suporte a Service Worker no navegador
-      window.addEventListener("load", () => { // Aguarda o carregamento completo da página
-        navigator.serviceWorker.register("./sw.js").catch(() => {}); // Registra sw.js na raiz do Pages
-      }); // Fim do listener load
-    } // Fim do if serviceWorker
-  </script> <!-- Fim do registro PWA -->
-</body> <!-- Fim do corpo da página -->
-</html> <!-- Fim do documento HTML -->
+      if (perfil === "base") {
+        grupoBase.classList.remove("oculto");
+        baseCidadeInput.required = true;
+      } else {
+        grupoBase.classList.add("oculto");
+        baseCidadeInput.required = false;
+        baseCidadeInput.value = "";
+      }
+
+      if (perfil === "motorista") {
+        grupoPlaca.classList.remove("oculto");
+      } else {
+        grupoPlaca.classList.add("oculto");
+        placaInput.value = "";
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!firebasePronto || !authSecundario || !dbSecundario) {
+        mostrarErro("Firebase indisponível. Recarregue a página.");
+        return;
+      }
+
+      msg.className = "";
+      msg.textContent = "Criando usuário...";
+      btnSalvar.disabled = true;
+
+      const nome = document.getElementById("nome").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const senha = document.getElementById("senha").value;
+      const perfil = perfilSelect.value;
+      const placa = placaInput.value.trim().toUpperCase();
+      const baseCidade = baseCidadeInput.value.trim();
+
+      try {
+        const credencial = await createUserWithEmailAndPassword(authSecundario, email, senha);
+        const uid = credencial.user.uid;
+
+        const dadosUsuario = { nome, perfil, email };
+        if (perfil === "motorista" && placa) {
+          dadosUsuario.placa = placa;
+        }
+        if (perfil === "base" && baseCidade) {
+          dadosUsuario.baseCidade = baseCidade;
+        }
+
+        await setDoc(doc(dbSecundario, "usuarios", uid), dadosUsuario);
+        await signOut(authSecundario);
+
+        msg.className = "ok";
+        msg.textContent = `Usuário "${nome}" (${perfil}) criado com sucesso!`;
+        form.reset();
+        grupoBase.classList.add("oculto");
+        grupoPlaca.classList.add("oculto");
+      } catch (err) {
+        if (err.code === "auth/email-already-in-use") {
+          mostrarErro("Este e-mail já está cadastrado.");
+        } else if (err.code === "permission-denied") {
+          mostrarErro("Sem permissão no Firestore para gravar em usuarios.");
+        } else {
+          mostrarErro("Erro: " + (err.message || err));
+        }
+      } finally {
+        btnSalvar.disabled = false;
+      }
+    });
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
