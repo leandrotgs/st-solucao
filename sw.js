@@ -1,4 +1,4 @@
-const CACHE_NAME = "st-solucao-v5";
+const CACHE_NAME = "st-solucao-v7";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
