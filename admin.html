@@ -131,7 +131,12 @@
 
   <script type="module">
     import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getAuth, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const msg = document.getElementById("msg");
@@ -206,7 +211,7 @@
       }
 
       msg.className = "";
-      msg.textContent = "Criando usuário...";
+      msg.textContent = "Processando...";
       btnSalvar.disabled = true;
 
       const nome = document.getElementById("nome").value.trim();
@@ -217,8 +222,21 @@
       const baseCidade = baseCidadeInput.value.trim();
 
       try {
-        const credencial = await createUserWithEmailAndPassword(authSecundario, email, senha);
-        const uid = credencial.user.uid;
+        let uid = null;
+        let jaExistia = false;
+
+        try {
+          const credencial = await createUserWithEmailAndPassword(authSecundario, email, senha);
+          uid = credencial.user.uid;
+        } catch (authErr) {
+          if (authErr.code === "auth/email-already-in-use") {
+            const credExistente = await signInWithEmailAndPassword(authSecundario, email, senha);
+            uid = credExistente.user.uid;
+            jaExistia = true;
+          } else {
+            throw authErr;
+          }
+        }
 
         const dadosUsuario = { nome, perfil, email };
         if (perfil === "motorista" && placa) {
@@ -228,17 +246,19 @@
           dadosUsuario.baseCidade = baseCidade;
         }
 
-        await setDoc(doc(dbSecundario, "usuarios", uid), dadosUsuario);
+        await setDoc(doc(dbSecundario, "usuarios", uid), dadosUsuario, { merge: true });
         await signOut(authSecundario);
 
         msg.className = "ok";
-        msg.textContent = `Usuário "${nome}" (${perfil}) criado com sucesso!`;
+        msg.textContent = jaExistia
+          ? `Perfil de "${nome}" (${perfil}) vinculado com sucesso!`
+          : `Usuário "${nome}" (${perfil}) criado com sucesso!`;
         form.reset();
         grupoBase.classList.add("oculto");
         grupoPlaca.classList.add("oculto");
       } catch (err) {
-        if (err.code === "auth/email-already-in-use") {
-          mostrarErro("Este e-mail já está cadastrado.");
+        if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password") {
+          mostrarErro("E-mail já existe no Auth, mas a senha informada não confere.");
         } else if (err.code === "permission-denied") {
           mostrarErro("Sem permissão no Firestore para gravar em usuarios.");
         } else {
