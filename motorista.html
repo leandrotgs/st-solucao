@@ -6,7 +6,7 @@
   <title>Motorista | ST Solução Transportes</title>
 
   <!-- CSS externo do painel do motorista (cache-busted) -->
-  <link rel="stylesheet" href="./css/motorista-tgs.css?v=6" />
+  <link rel="stylesheet" href="./css/motorista-tgs.css?v=7" />
 
   <!-- Configurações PWA -->
   <link rel="manifest" href="./manifest.json" />
@@ -206,7 +206,7 @@
     </div>
     <div class="form-group">
       <label>💵 Valor do Frete Extra (R$)</label>
-      <input type="number" id="valorFreteExtra" placeholder="10500,00" step="0.01" />
+      <input type="text" inputmode="decimal" id="valorFreteExtra" placeholder="10500,00" />
     </div>
     <button type="button" class="btn-padrao btn-salvar" id="btnSalvarFreteExtra">✅ Confirmar Adição</button>
   </div>
@@ -220,12 +220,12 @@
     <div class="form-group"><label>📍 Posto</label><input type="text" id="abastLocal" placeholder="Nome do posto" /></div>
     <div class="form-group"><label>🚛 KM Atual</label><input type="number" id="abastKm" /></div>
     <div class="form-row">
-      <div class="form-group"><label>Diesel (L)</label><input type="number" id="abastLitros" step="0.01" /></div>
-      <div class="form-group"><label>R$/L Diesel</label><input type="number" id="abastValorLitro" step="0.01" /></div>
+      <div class="form-group"><label>Diesel (L)</label><input type="text" inputmode="decimal" id="abastLitros" placeholder="440,350" /></div>
+      <div class="form-group"><label>R$/L Diesel</label><input type="text" inputmode="decimal" id="abastValorLitro" placeholder="6,12" /></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>Arla 32 (L)</label><input type="number" id="abastArlaLitros" step="0.01" /></div>
-      <div class="form-group"><label>R$/L Arla</label><input type="number" id="abastArlaValorLitro" step="0.01" /></div>
+      <div class="form-group"><label>Arla 32 (L)</label><input type="text" inputmode="decimal" id="abastArlaLitros" placeholder="0,00" /></div>
+      <div class="form-group"><label>R$/L Arla</label><input type="text" inputmode="decimal" id="abastArlaValorLitro" placeholder="0,00" /></div>
     </div>
     <div class="calc-box"><h4>💵 Total Geral</h4><p id="calcTotalAbast">R$ 0,00</p></div>
     <button type="button" class="btn-padrao btn-salvar" id="btnSalvarAbastecimento">✅ Salvar Abastecimento</button>
@@ -243,7 +243,7 @@
         <option>Manutenção</option><option>Hospedagem</option><option>Outros</option>
       </select>
     </div>
-    <div class="form-group"><label>💵 Valor (R$)</label><input type="number" id="despesaValor" step="0.01" /></div>
+    <div class="form-group"><label>💵 Valor (R$)</label><input type="text" inputmode="decimal" id="despesaValor" placeholder="0,00" /></div>
     <div class="form-group"><label>📝 Observação</label><input type="text" id="despesaObs" /></div>
     <button type="button" class="btn-padrao btn-salvar" id="btnSalvarDespesa">✅ Salvar Despesa</button>
   </div>
@@ -253,7 +253,7 @@
     <button type="button" class="btn-padrao btn-voltar" id="btnVoltarFinalizar">← Voltar</button>
     <h2 class="titulo-tela">✅ Finalizar Viagem</h2>
     <div class="form-group"><label>🚛 KM Final</label><input type="number" id="kmFinal" /></div>
-    <div class="form-group"><label>💰 Desconto (R$)</label><input type="number" id="valorDesconto" value="0" step="0.01" /></div>
+    <div class="form-group"><label>💰 Desconto (R$)</label><input type="text" inputmode="decimal" id="valorDesconto" value="0" /></div>
     <button type="button" class="btn-padrao btn-salvar" id="btnConfirmarFinalizar">✅ Confirmar e Concluir</button>
   </div>
 
@@ -312,6 +312,52 @@
       if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
       return dataStr;
     }
+
+    // Formata ao sair do campo (blur) sem travar a digitação no teclado mobile
+    function formatarDecimalAuto(input, casasPadraoSemSeparador, decimaisExibicao) {
+      const raw = String(input.value || "").trim();
+      if (!raw) return;
+
+      let numero = 0;
+      if (raw.includes(",") || raw.includes(".")) {
+        numero = parseNumeroBR(raw);
+      } else {
+        const digitos = raw.replace(/\D/g, "");
+        if (!digitos) return;
+        if (digitos.length > casasPadraoSemSeparador) {
+          numero = parseFloat(digitos) / Math.pow(10, casasPadraoSemSeparador);
+        } else {
+          numero = parseFloat(digitos);
+        }
+      }
+
+      if (isNaN(numero)) return;
+      input.value = numero
+        .toFixed(decimaisExibicao)
+        .replace(".", ",")
+        .replace(/(\,\d*?[1-9])0+$/, "$1")
+        .replace(/\,0+$/, "");
+    }
+
+    function calcularTotalAbastTela() {
+      const tD = parseNumeroBR($("abastLitros").value) * parseNumeroBR($("abastValorLitro").value);
+      const tA = parseNumeroBR($("abastArlaLitros").value) * parseNumeroBR($("abastArlaValorLitro").value);
+      $("calcTotalAbast").textContent = formatarMoeda(tD + tA);
+    }
+
+    [
+      { id: "abastLitros", div: 3, dec: 3 },
+      { id: "abastArlaLitros", div: 3, dec: 3 },
+      { id: "abastValorLitro", div: 2, dec: 2 },
+      { id: "abastArlaValorLitro", div: 2, dec: 2 }
+    ].forEach(({ id, div, dec }) => {
+      const el = $(id);
+      el.addEventListener("input", calcularTotalAbastTela);
+      el.addEventListener("blur", () => {
+        formatarDecimalAuto(el, div, dec);
+        calcularTotalAbastTela();
+      });
+    });
 
     function toast(msg) {
       const c = $("toast-container");
@@ -459,12 +505,11 @@
           $("abastData").value = a.data || "";
           $("abastLocal").value = a.local || "";
           $("abastKm").value = a.kmAtual ?? "";
-          $("abastLitros").value = a.litros ?? "";
-          $("abastValorLitro").value = a.valorLitro ?? "";
-          $("abastArlaLitros").value = a.arlaLitros ?? "";
-          $("abastArlaValorLitro").value = a.arlaValorLitro ?? "";
-          const total = parseFloat(a.valorGeral ?? ((a.litros || 0) * (a.valorLitro || 0) + (a.arlaLitros || 0) * (a.arlaValorLitro || 0))) || 0;
-          $("calcTotalAbast").textContent = formatarMoeda(total);
+          $("abastLitros").value = a.litros != null ? String(a.litros).replace(".", ",") : "";
+          $("abastValorLitro").value = a.valorLitro != null ? String(a.valorLitro).replace(".", ",") : "";
+          $("abastArlaLitros").value = a.arlaLitros != null ? String(a.arlaLitros).replace(".", ",") : "";
+          $("abastArlaValorLitro").value = a.arlaValorLitro != null ? String(a.arlaValorLitro).replace(".", ",") : "";
+          calcularTotalAbastTela();
           mostrarTela("telaAbastecer");
         });
       });
@@ -780,7 +825,7 @@
 
     $("btnSalvarFreteExtra").addEventListener("click", async () => {
       const num = parseInt($("qualFreteExtra").value, 10) || 1;
-      const valor = parseFloat($("valorFreteExtra").value) || 0;
+      const valor = parseNumeroBR($("valorFreteExtra").value);
       const nome = $("obsFreteExtra").value.trim() || "Frete Extra";
       if (valor <= 0) return alert("Informe um valor válido.");
       const v = dadosApp.viagemAtiva;
@@ -820,24 +865,21 @@
       mostrarTela("telaAbastecer");
     });
 
-    ["abastLitros", "abastValorLitro", "abastArlaLitros", "abastArlaValorLitro"].forEach((id) => {
-      $(id).addEventListener("input", () => {
-        const tD = (parseFloat($("abastLitros").value) || 0) * (parseFloat($("abastValorLitro").value) || 0);
-        const tA = (parseFloat($("abastArlaLitros").value) || 0) * (parseFloat($("abastArlaValorLitro").value) || 0);
-        $("calcTotalAbast").textContent = formatarMoeda(tD + tA);
-      });
-    });
-
     $("btnSalvarAbastecimento").addEventListener("click", async () => {
       const v = dadosApp.viagemAtiva;
       if (!v) return;
       if (!Array.isArray(v.abastecimentos)) v.abastecimentos = [];
 
+      formatarDecimalAuto($("abastLitros"), 3, 3);
+      formatarDecimalAuto($("abastArlaLitros"), 3, 3);
+      formatarDecimalAuto($("abastValorLitro"), 2, 2);
+      formatarDecimalAuto($("abastArlaValorLitro"), 2, 2);
+
       const idx = parseInt($("editAbastIndex").value, 10);
-      const litros = parseFloat($("abastLitros").value) || 0;
-      const valorLitro = parseFloat($("abastValorLitro").value) || 0;
-      const arlaLitros = parseFloat($("abastArlaLitros").value) || 0;
-      const arlaValorLitro = parseFloat($("abastArlaValorLitro").value) || 0;
+      const litros = parseNumeroBR($("abastLitros").value);
+      const valorLitro = parseNumeroBR($("abastValorLitro").value);
+      const arlaLitros = parseNumeroBR($("abastArlaLitros").value);
+      const arlaValorLitro = parseNumeroBR($("abastArlaValorLitro").value);
       const valorGeral = (litros * valorLitro) + (arlaLitros * arlaValorLitro);
 
       const registro = {
@@ -872,7 +914,7 @@
     });
 
     $("btnSalvarDespesa").addEventListener("click", async () => {
-      const valor = parseFloat($("despesaValor").value) || 0;
+      const valor = parseNumeroBR($("despesaValor").value);
       if (valor <= 0) return alert("Informe um valor válido.");
       dadosApp.viagemAtiva.despesas.push({
         data: $("despesaData").value, categoria: $("despesaCategoria").value,
@@ -892,7 +934,7 @@
     $("btnConfirmarFinalizar").addEventListener("click", async () => {
       const v = dadosApp.viagemAtiva;
       const kmFinal = parseFloat($("kmFinal").value) || 0;
-      const desconto = parseFloat($("valorDesconto").value) || 0;
+      const desconto = parseNumeroBR($("valorDesconto").value);
       const totalFrete = Math.max(0, (calcularTotalFrete1(v) + calcularTotalFrete2(v)) - desconto);
 
       if (v.viagemSTId) {
