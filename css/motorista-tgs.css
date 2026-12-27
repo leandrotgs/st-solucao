@@ -163,6 +163,63 @@ body.modo-escuro .st-status-badge { color: #93C5FD; background: rgba(96, 165, 25
   display: flex; justify-content: space-between; align-items: center; font-size: 13px;
 }
 
+/* Cards detalhados de Abastecimentos Registrados */
+.abast-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid #D97706;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.abast-card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+.abast-card-posto {
+  text-align: right;
+  color: var(--accent-blue);
+  font-size: 13px;
+}
+.abast-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.abast-metrica {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.abast-metrica label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.abast-metrica span {
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--text-main);
+}
+.abast-metrica.destaque-verde span {
+  color: #16A34A;
+}
+.abast-metrica.destaque-media span {
+  color: #D97706;
+}
+.abast-card-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 /* Botões padrão */
 .viagem-botoes-acao { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
 .viagem-botoes-linha { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
@@ -190,8 +247,6 @@ body.modo-escuro .st-status-badge { color: #93C5FD; background: rgba(96, 165, 25
 .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
 .btn-hist { background: #475569; color: #fff; }
 .btn-regras { background: #D97706; color: #fff; }
-.btn-backup { background: #0F766E; color: #fff; }
-.btn-restaurar { background: #4F46E5; color: #fff; }
 .btn-sair-conta { background: #64748B; color: #fff; width: 100%; margin-top: 6px; }
 
 /* Formulários e caixas de cálculo */
