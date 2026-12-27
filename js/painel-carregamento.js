@@ -125,6 +125,20 @@ async function salvarEtaParada(viagemId, cidade, dataHoraLocal, entregueAtual = 
   });
 }
 
+// Remove duplicatas visuais na Seção 3 (mantém a mais recente por motorista/placa/status)
+function deduplicarExecucao(lista) {
+  const mapa = new Map();
+  lista.forEach((v) => {
+    const chave = `${v.motoristaUid || v.motoristaNome || ""}|${String(v.placa || "").toUpperCase()}|${v.status || ""}`;
+    const atualMs = v.atualizadoEm?.toMillis?.() ?? v.cargaFinalizadaEm?.toMillis?.() ?? 0;
+    const anterior = mapa.get(chave);
+    if (!anterior || atualMs >= anterior.ms) {
+      mapa.set(chave, { viagem: v, ms: atualMs });
+    }
+  });
+  return Array.from(mapa.values()).map((item) => item.viagem);
+}
+
 // Renderiza Seção 1: Fila Oficial do Pátio
 function renderizarFilaPatio(viagens) {
   if (viagens.length === 0) {
@@ -251,6 +265,7 @@ function renderizarEmExecucao(viagens) {
 
   tbodyExecucao.innerHTML = "";
   viagens.forEach((v) => {
+    const desc = `${v.placa || "Sem placa"} — ${v.motoristaNome || "Motorista"}`;
     const destinosArray = Array.isArray(v.cidadesDestino) ? v.cidadesDestino : [];
     const destinos = destinosArray.join(" / ") || (v.terminalDescarga || "—");
     const podeFinalizar = v.status === "CARREGANDO";
@@ -264,7 +279,7 @@ function renderizarEmExecucao(viagens) {
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${v.placa || "Sem placa"} — ${v.motoristaNome || "Motorista"}${badgeTerceiro(v)}</td>
+      <td>${desc}${badgeTerceiro(v)}</td>
       <td>${destinos}</td>
       <td><span class="badge">${labelStatus(v.status)}</span></td>
       <td>${formatarDataHora(v.cargaFinalizadaEm)}</td>
@@ -277,11 +292,19 @@ function renderizarEmExecucao(viagens) {
           </div>
           <div class="eta-resumo">${resumoEtas}</div>
         ` : ""}
-        ${podeFinalizar ? `
-          <div style="margin-top: 6px;">
+        <div style="margin-top: 6px; display:flex; flex-direction:column; gap:6px;">
+          ${podeFinalizar ? `
             <button type="button" class="btn-finalizar" data-acao="finalizar" data-id="${v.id}">Finalizar carga</button>
-          </div>
-        ` : ""}
+          ` : ""}
+          <button
+            type="button"
+            data-acao="cancelar-execucao"
+            data-id="${v.id}"
+            style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca; font-size:0.85em; padding:6px 10px;"
+          >
+            🗑️ Excluir / Limpar
+          </button>
+        </div>
       </td>
     `;
 
@@ -298,6 +321,13 @@ function renderizarEmExecucao(viagens) {
     const btnFinalizar = tr.querySelector('button[data-acao="finalizar"]');
     if (btnFinalizar) {
       btnFinalizar.addEventListener("click", () => finalizarCarga(v.id));
+    }
+
+    const btnCancelar = tr.querySelector('button[data-acao="cancelar-execucao"]');
+    if (btnCancelar) {
+      btnCancelar.addEventListener("click", () => {
+        cancelarOuLimparViagem(v.id, desc, "Registro de retorno removido/duplicado no painel");
+      });
     }
 
     tbodyExecucao.appendChild(tr);
@@ -340,12 +370,13 @@ function iniciarEscutaPainel() {
         return tA - tB;
       });
 
-    // Em carregamento / retorno para o MT
-    const emExecucao = todas.filter((v) => [
+    // Em carregamento / retorno para o MT (deduplicado visualmente)
+    const emExecucaoBruto = todas.filter((v) => [
       "CARREGANDO",
       "CARGA_FINALIZADA",
       "EM_VIAGEM_MT"
     ].includes(v.status));
+    const emExecucao = deduplicarExecucao(emExecucaoBruto);
 
     renderizarFilaPatio(noPatio);
     renderizarEmTransito(emTransito);
