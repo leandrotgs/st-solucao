@@ -6,7 +6,7 @@
   <title>Motorista | ST Solução Transportes</title>
 
   <!-- CSS externo do painel do motorista (cache-busted) -->
-  <link rel="stylesheet" href="./css/motorista-tgs.css?v=5" />
+  <link rel="stylesheet" href="./css/motorista-tgs.css?v=6" />
 
   <!-- Configurações PWA -->
   <link rel="manifest" href="./manifest.json" />
@@ -137,7 +137,7 @@
 
         <!-- Listas de abastecimentos e despesas -->
         <div id="areaAbastAndamento" class="oculto">
-          <h4 style="font-size:13px;color:#D97706;margin:8px 0 4px;">⛽ Abastecimentos</h4>
+          <h4 style="font-size:14px;color:#D97706;margin:10px 0 6px;">⛽ Abastecimentos Registrados</h4>
           <div id="listaAbastAndamento"></div>
         </div>
 
@@ -214,7 +214,8 @@
   <!-- TELA ABASTECER -->
   <div id="telaAbastecer" class="tela-container oculto">
     <button type="button" class="btn-padrao btn-voltar" id="btnVoltarAbastecer">← Voltar</button>
-    <h2 class="titulo-tela">⛽ Registrar Abastecimento</h2>
+    <h2 id="tituloTelaAbastecer" class="titulo-tela">⛽ Registrar Abastecimento</h2>
+    <input type="hidden" id="editAbastIndex" value="-1" />
     <div class="form-group"><label>📅 Data</label><input type="date" id="abastData" /></div>
     <div class="form-group"><label>📍 Posto</label><input type="text" id="abastLocal" placeholder="Nome do posto" /></div>
     <div class="form-group"><label>🚛 KM Atual</label><input type="number" id="abastKm" /></div>
@@ -305,6 +306,13 @@
       return "R$ " + (parseFloat(v) || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     }
 
+    function formatarDataBR(dataStr) {
+      if (!dataStr) return "-";
+      const partes = String(dataStr).split("-");
+      if (partes.length === 3) return `${partes[2]}/${partes[1]}/${partes[0]}`;
+      return dataStr;
+    }
+
     function toast(msg) {
       const c = $("toast-container");
       const el = document.createElement("div");
@@ -366,6 +374,111 @@
         regras: regrasGerais,
         atualizadoEm: new Date().toISOString()
       }, { merge: true });
+    }
+
+    function renderizarAbastecimentos(v) {
+      const abasts = v.abastecimentos || [];
+      $("areaAbastAndamento").classList.toggle("oculto", abasts.length === 0);
+
+      let kmAnterior = parseFloat(v.kmInicial || 0);
+      $("listaAbastAndamento").innerHTML = abasts.map((a, i) => {
+        const kmAtual = parseFloat(a.kmAtual || 0);
+        const litros = parseFloat(a.litros || 0);
+        const valorLitro = parseFloat(a.valorLitro || 0);
+        const arlaLitros = parseFloat(a.arlaLitros || 0);
+        const arlaValorLitro = parseFloat(a.arlaValorLitro || 0);
+        const totalAbast = parseFloat(
+          a.valorGeral ?? (litros * valorLitro + arlaLitros * arlaValorLitro)
+        ) || 0;
+
+        const distTrecho = kmAtual > kmAnterior ? kmAtual - kmAnterior : 0;
+        const mediaTrecho = distTrecho > 0 && litros > 0 ? distTrecho / litros : null;
+        kmAnterior = kmAtual;
+
+        const blocoArla = arlaLitros > 0 || arlaValorLitro > 0
+          ? `
+            <div class="abast-metrica">
+              <label>💧 Arla 32 (Litros)</label>
+              <span>${arlaLitros.toFixed(2).replace(".", ",")} L</span>
+            </div>
+            <div class="abast-metrica">
+              <label>💵 Valor R$/L Arla</label>
+              <span>${formatarMoeda(arlaValorLitro)}</span>
+            </div>
+          `
+          : "";
+
+        return `
+          <div class="abast-card">
+            <div class="abast-card-topo">
+              <span>${i + 1}º Abastecimento — ${formatarDataBR(a.data)}</span>
+              <span class="abast-card-posto">${a.local || "Posto"}</span>
+            </div>
+            <div class="abast-grid">
+              <div class="abast-metrica">
+                <label>📍 KM Atual</label>
+                <span>${kmAtual.toLocaleString("pt-BR")} km</span>
+              </div>
+              <div class="abast-metrica">
+                <label>📏 Distância Trecho</label>
+                <span>${distTrecho.toLocaleString("pt-BR")} km</span>
+              </div>
+              <div class="abast-metrica">
+                <label>⛽ Diesel (Litros)</label>
+                <span>${litros.toFixed(2).replace(".", ",")} L</span>
+              </div>
+              <div class="abast-metrica">
+                <label>💵 Valor R$/L Diesel</label>
+                <span>${formatarMoeda(valorLitro)}</span>
+              </div>
+              ${blocoArla}
+              <div class="abast-metrica destaque-media">
+                <label>📊 Média do Trecho</label>
+                <span>${mediaTrecho ? mediaTrecho.toFixed(2).replace(".", ",") + " km/L" : "-"}</span>
+              </div>
+              <div class="abast-metrica destaque-verde">
+                <label>💰 Total Abastecido</label>
+                <span>${formatarMoeda(totalAbast)}</span>
+              </div>
+            </div>
+            <div class="abast-card-acoes">
+              <button type="button" class="btn-padrao editar" data-edit-abast="${i}">✏️ Editar</button>
+              <button type="button" class="btn-padrao excluir" data-del-abast="${i}">🗑️ Excluir</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.querySelectorAll("[data-edit-abast]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.editAbast);
+          const a = v.abastecimentos[idx];
+          if (!a) return;
+          $("editAbastIndex").value = String(idx);
+          $("tituloTelaAbastecer").textContent = `✏️ Editar ${idx + 1}º Abastecimento`;
+          $("abastData").value = a.data || "";
+          $("abastLocal").value = a.local || "";
+          $("abastKm").value = a.kmAtual ?? "";
+          $("abastLitros").value = a.litros ?? "";
+          $("abastValorLitro").value = a.valorLitro ?? "";
+          $("abastArlaLitros").value = a.arlaLitros ?? "";
+          $("abastArlaValorLitro").value = a.arlaValorLitro ?? "";
+          const total = parseFloat(a.valorGeral ?? ((a.litros || 0) * (a.valorLitro || 0) + (a.arlaLitros || 0) * (a.arlaValorLitro || 0))) || 0;
+          $("calcTotalAbast").textContent = formatarMoeda(total);
+          mostrarTela("telaAbastecer");
+        });
+      });
+
+      document.querySelectorAll("[data-del-abast]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.delAbast);
+          if (!confirm("Excluir este abastecimento?")) return;
+          v.abastecimentos.splice(idx, 1);
+          await salvarDadosUsuario();
+          toast("🗑️ Abastecimento excluído.");
+          renderizarPrincipal();
+        });
+      });
     }
 
     function renderizarPrincipal() {
@@ -446,12 +559,9 @@
         });
       });
 
-      const abasts = v.abastecimentos || [];
-      $("areaAbastAndamento").classList.toggle("oculto", abasts.length === 0);
-      $("listaAbastAndamento").innerHTML = abasts.map((a, i) =>
-        `<div class="item-lista"><b>${i + 1}º — ${a.data}</b> | ${a.local || "Posto"} | ${a.kmAtual} km | ${formatarMoeda(a.valorGeral)}</div>`
-      ).join("");
+      renderizarAbastecimentos(v);
 
+      const abasts = v.abastecimentos || [];
       let media = null;
       if (abasts.length > 0) {
         const ultKm = abasts[abasts.length - 1].kmAtual;
@@ -700,8 +810,10 @@
       renderizarPrincipal();
     });
 
-    // Abastecimento
+    // Abastecimento (novo ou edição)
     $("btnAbastecerPrincipal").addEventListener("click", () => {
+      $("editAbastIndex").value = "-1";
+      $("tituloTelaAbastecer").textContent = "⛽ Registrar Abastecimento";
       $("abastData").valueAsDate = new Date();
       ["abastLocal", "abastKm", "abastLitros", "abastValorLitro", "abastArlaLitros", "abastArlaValorLitro"].forEach((id) => $(id).value = "");
       $("calcTotalAbast").textContent = "R$ 0,00";
@@ -717,18 +829,37 @@
     });
 
     $("btnSalvarAbastecimento").addEventListener("click", async () => {
+      const v = dadosApp.viagemAtiva;
+      if (!v) return;
+      if (!Array.isArray(v.abastecimentos)) v.abastecimentos = [];
+
+      const idx = parseInt($("editAbastIndex").value, 10);
       const litros = parseFloat($("abastLitros").value) || 0;
       const valorLitro = parseFloat($("abastValorLitro").value) || 0;
       const arlaLitros = parseFloat($("abastArlaLitros").value) || 0;
       const arlaValorLitro = parseFloat($("abastArlaValorLitro").value) || 0;
       const valorGeral = (litros * valorLitro) + (arlaLitros * arlaValorLitro);
 
-      dadosApp.viagemAtiva.abastecimentos.push({
-        data: $("abastData").value, local: $("abastLocal").value.trim(),
+      const registro = {
+        data: $("abastData").value,
+        local: $("abastLocal").value.trim(),
         kmAtual: parseFloat($("abastKm").value) || 0,
-        litros, valorLitro, arlaLitros, arlaValorLitro, valorGeral
-      });
+        litros,
+        valorLitro,
+        arlaLitros,
+        arlaValorLitro,
+        valorGeral
+      };
+
+      if (idx >= 0 && v.abastecimentos[idx]) {
+        v.abastecimentos[idx] = registro;
+      } else {
+        v.abastecimentos.push(registro);
+      }
+
+      $("editAbastIndex").value = "-1";
       await salvarDadosUsuario();
+      toast("✅ Abastecimento salvo!");
       renderizarPrincipal();
     });
 
