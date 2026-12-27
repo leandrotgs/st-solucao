@@ -4,12 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Painel de Carregamento — ST Solução Transportes</title>
-  <link rel="stylesheet" href="./css/estilos.css" />
+  <link rel="stylesheet" href="./css/estilos.css?v=2" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f4c81" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ST Solução" />
   <link rel="apple-touch-icon" href="./css/icon-192.png" />
+  <style>
+    /* Garante rolagem lateral limpa no celular sem cortar colunas */
+    .tabela-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px;
+    }
+    .tabela-scroll table {
+      width: 100%;
+      min-width: 720px;
+    }
+  </style>
 </head>
 <body>
 
@@ -28,63 +41,69 @@
   <!-- Seção 1: fila oficial do pátio -->
   <section class="secao">
     <h2>1. Fila Oficial do Pátio (Ordem de Chegada)</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Posição</th>
-          <th>Carreta / Motorista</th>
-          <th>Chegada no Pátio</th>
-          <th>Rota / Carga</th>
-          <th>Ação</th>
-        </tr>
-      </thead>
-      <tbody id="tabela-fila-patio">
-        <tr><td colspan="5" class="vazio">Carregando fila...</td></tr>
-      </tbody>
-    </table>
+    <div class="tabela-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Posição</th>
+            <th>Carreta / Motorista</th>
+            <th>Chegada no Pátio</th>
+            <th>Rota / Carga</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-fila-patio">
+          <tr><td colspan="5" class="vazio">Carregando fila...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <!-- Seção 2: em trânsito, descarga e cargas de terceiro -->
   <section class="secao">
     <h2>2. Em Trânsito / Descarga / Cargas de Terceiro</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Carreta / Motorista</th>
-          <th>Status</th>
-          <th>Previsão Descarga</th>
-          <th>Produto / Descarga</th>
-          <th>Observação</th>
-          <th>Ação</th>
-        </tr>
-      </thead>
-      <tbody id="tabela-em-transito">
-        <tr><td colspan="6" class="vazio">Nenhum registro em trânsito no momento.</td></tr>
-      </tbody>
-    </table>
+    <div class="tabela-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Carreta / Motorista</th>
+            <th>Status</th>
+            <th>Previsão Descarga</th>
+            <th>Produto / Descarga</th>
+            <th>Observação</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-em-transito">
+          <tr><td colspan="6" class="vazio">Nenhum registro em trânsito no momento.</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <!-- Seção 3: carregamento e retorno ao MT -->
   <section class="secao">
     <h2>3. Em Carregamento / Retorno para o MT</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Carreta / Motorista</th>
-          <th>Destino</th>
-          <th>Status</th>
-          <th>Carga Finalizada</th>
-          <th>Ação / ETA por Base</th>
-        </tr>
-      </thead>
-      <tbody id="tabela-em-execucao">
-        <tr><td colspan="5" class="vazio">Nenhuma carga em andamento.</td></tr>
-      </tbody>
-    </table>
+    <div class="tabela-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Carreta / Motorista</th>
+            <th>Destino</th>
+            <th>Status</th>
+            <th>Carga Finalizada</th>
+            <th>Ação / ETA por Base</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-em-execucao">
+          <tr><td colspan="5" class="vazio">Nenhuma carga em andamento.</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <!-- Lógica principal do painel -->
-  <script type="module" src="./js/painel-carregamento.js"></script>
+  <script type="module" src="./js/painel-carregamento.js?v=2"></script>
 
   <!-- Guarda de segurança por perfil -->
   <script type="module">
